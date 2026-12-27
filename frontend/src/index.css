@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: -apple-system, "SF Pro Text", "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+  --font-serif: "New York", "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: #f2eee5;
+  background-image:
+    radial-gradient(900px 420px at 88% -8%, rgba(31, 75, 63, 0.05), transparent 60%),
+    radial-gradient(700px 380px at -8% 108%, rgba(138, 90, 31, 0.05), transparent 55%);
+  color: #241f18;
+  -webkit-font-smoothing: antialiased;
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: rgba(31, 75, 63, 0.18);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-serif);
+  letter-spacing: -0.01em;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cfc5b3 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #cfc5b3;
+  border-radius: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* surfaces */
+.panel {
+  background: #fdfbf6;
+  border: 1px solid #e0d8c9;
+  border-radius: 10px;
+  box-shadow: 0 1px 0 rgba(36, 31, 24, 0.03), 0 8px 24px -18px rgba(36, 31, 24, 0.25);
+}
+
+.panel-tight {
+  background: #fbf8f1;
+  border: 1px solid #e3dccd;
+  border-radius: 8px;
+}
+
+.hairline {
+  border-color: #e0d8c9;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "liga" 0;
+}
+
+.serif {
+  font-family: var(--font-serif);
+}
+
+.glow-teal {
+  box-shadow: 0 0 0 1px rgba(31, 75, 63, 0.35), 0 6px 18px -12px rgba(31, 75, 63, 0.45);
+}
+
+@keyframes feedIn {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.feed-in {
+  animation: feedIn 0.18s ease-out both;
+}
+
+@keyframes softPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+.pulse-dot {
+  animation: softPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+.shimmer {
+  background: linear-gradient(90deg, rgba(120, 108, 88, 0.06) 25%, rgba(120, 108, 88, 0.16) 37%, rgba(120, 108, 88, 0.06) 63%);
+  background-size: 800px 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise-in {
+  animation: riseIn 0.22s ease-out both;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.rule-top {
+  border-top: 1px solid #d9d0c0;
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "pattern": "ATO-SIMSWAP",
+    "incident": "IR-2026-0412",
+    "severity": "critical",
+    "text": "CONFIRMED PATTERN ATO-SIMSWAP (prior incident IR-2026-0412): Account takeover via SIM swap. A SIM-swap ticket is raised on the support channel, followed within 30 minutes by a password reset from a new device, a new-device enrolment, a first-time beneficiary added, and a P2P transfer out. Confirmed on 3 accounts in IR-2026-0412. Action: step-up or block transfers over $500 on any account showing sim_swap + password_reset + new_device; cite this pattern in the decision trace.",
+    "entities": ["sim_swap", "password_reset", "new_device", "new_beneficiary"]
+  },
+  {
+    "pattern": "CARD-TESTING",
+    "incident": "IR-2026-0318",
+    "severity": "high",
+    "text": "CONFIRMED PATTERN CARD-TESTING (prior incident IR-2026-0318): Stolen card details validated with 2 to 4 small online transactions ($0.50 to $5) from one device and IP, followed within 24 hours by a high-value electronics or gift-card purchase from the same device or IP. Confirmed on 4 cards in IR-2026-0318. Action: flag the purchase for step-up or block when a card_testing_micro signal exists for the same account or device; cite this pattern in the decision trace.",
+    "entities": ["card_testing_micro", "new_device"]
+  }
+]

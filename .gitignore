@@ -1,0 +1,23 @@
+# local engine + toolchain
+.tools/
+.meko-data/
+.venv/
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# local run artifacts
+.raven/
+.env
+.DS_Store
+*.log
+
+# npm cache (project-local)
+.npm-cache/
