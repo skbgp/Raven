@@ -262,6 +262,17 @@ export default function DecisionDetail({
         {d.summary}
       </div>
 
+      {d.curation_comparison && (
+        <section className="rounded-lg border border-[#c2d6cf] bg-[#edf4ef] px-3.5 py-2.5 text-[12px] text-[#1f5347]">
+          <h3 className="font-semibold">Did learned cases change the policy decision?</h3>
+          <p className="mt-1 tabular">
+            Without learned cases {d.curation_comparison.without_action.replace("_", " ")} ({d.curation_comparison.without_score})
+            {" → "}With learned cases {d.curation_comparison.with_action.replace("_", " ")} ({d.curation_comparison.with_score})
+          </p>
+          <p className="mt-1 text-[11px]">Same retrieved signals, playbooks and seeded incidents. This comparison precedes any LLM review.</p>
+        </section>
+      )}
+
       {/* factors */}
       <section>
         <div className="mb-2 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-[#655c4f]">

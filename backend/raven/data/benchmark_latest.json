@@ -88,6 +88,12 @@
             "min": 0.0,
             "max": 0.0
           },
+          "benign_decisions": {
+            "mean": 60.7,
+            "std": 11.9168,
+            "min": 36.0,
+            "max": 80.0
+          },
           "fraud_saved_pct": {
             "mean": 36.96,
             "std": 2.9107,
@@ -173,6 +179,7 @@
           "patterns_learned": 0,
           "attack_catch_rate": 0.2222,
           "fraud_saved_pct": 36.8,
+          "benign_decisions": 607,
           "false_positive_rate": 0.0
         }
       },
@@ -238,6 +245,12 @@
             "std": 1.8,
             "min": 1.0,
             "max": 6.0
+          },
+          "benign_decisions": {
+            "mean": 60.7,
+            "std": 11.9168,
+            "min": 36.0,
+            "max": 80.0
           },
           "fraud_saved_pct": {
             "mean": 100.0,
@@ -324,7 +337,8 @@
           "patterns_learned": 30,
           "attack_catch_rate": 1.0,
           "fraud_saved_pct": 100.0,
-          "false_positive_rate": 0.0443
+          "benign_decisions": 607,
+          "false_positive_rate": 0.056
         }
       }
     },
@@ -361,7 +375,8 @@
       "decisions": 83,
       "meko_tool_calls": 0,
       "meko_tokens_saved": 0,
-      "patterns_learned": 0
+      "patterns_learned": 0,
+      "benign_decisions": 67
     },
     {
       "seed": 101,
@@ -391,7 +406,8 @@
       "decisions": 83,
       "meko_tool_calls": 539,
       "meko_tokens_saved": 3556600,
-      "patterns_learned": 3
+      "patterns_learned": 3,
+      "benign_decisions": 67
     },
     {
       "seed": 102,
@@ -421,7 +437,8 @@
       "decisions": 76,
       "meko_tool_calls": 0,
       "meko_tokens_saved": 0,
-      "patterns_learned": 0
+      "patterns_learned": 0,
+      "benign_decisions": 60
     },
     {
       "seed": 102,
@@ -451,7 +468,8 @@
       "decisions": 76,
       "meko_tool_calls": 507,
       "meko_tokens_saved": 3317000,
-      "patterns_learned": 3
+      "patterns_learned": 3,
+      "benign_decisions": 60
     },
     {
       "seed": 103,
@@ -481,7 +499,8 @@
       "decisions": 52,
       "meko_tool_calls": 0,
       "meko_tokens_saved": 0,
-      "patterns_learned": 0
+      "patterns_learned": 0,
+      "benign_decisions": 36
     },
     {
       "seed": 103,
@@ -511,7 +530,8 @@
       "decisions": 52,
       "meko_tool_calls": 407,
       "meko_tokens_saved": 2420000,
-      "patterns_learned": 3
+      "patterns_learned": 3,
+      "benign_decisions": 36
     },
     {
       "seed": 104,
@@ -541,7 +561,8 @@
       "decisions": 72,
       "meko_tool_calls": 0,
       "meko_tokens_saved": 0,
-      "patterns_learned": 0
+      "patterns_learned": 0,
+      "benign_decisions": 56
     },
     {
       "seed": 104,
@@ -571,7 +592,8 @@
       "decisions": 72,
       "meko_tool_calls": 497,
       "meko_tokens_saved": 3228000,
-      "patterns_learned": 3
+      "patterns_learned": 3,
+      "benign_decisions": 56
     },
     {
       "seed": 105,
@@ -601,7 +623,8 @@
       "decisions": 94,
       "meko_tool_calls": 0,
       "meko_tokens_saved": 0,
-      "patterns_learned": 0
+      "patterns_learned": 0,
+      "benign_decisions": 78
     },
     {
       "seed": 105,
@@ -631,7 +654,8 @@
       "decisions": 94,
       "meko_tool_calls": 584,
       "meko_tokens_saved": 3943800,
-      "patterns_learned": 3
+      "patterns_learned": 3,
+      "benign_decisions": 78
     },
     {
       "seed": 106,
@@ -661,7 +685,8 @@
       "decisions": 73,
       "meko_tool_calls": 0,
       "meko_tokens_saved": 0,
-      "patterns_learned": 0
+      "patterns_learned": 0,
+      "benign_decisions": 57
     },
     {
       "seed": 106,
@@ -691,7 +716,8 @@
       "decisions": 73,
       "meko_tool_calls": 493,
       "meko_tokens_saved": 3251600,
-      "patterns_learned": 3
+      "patterns_learned": 3,
+      "benign_decisions": 57
     },
     {
       "seed": 107,
@@ -721,7 +747,8 @@
       "decisions": 75,
       "meko_tool_calls": 0,
       "meko_tokens_saved": 0,
-      "patterns_learned": 0
+      "patterns_learned": 0,
+      "benign_decisions": 59
     },
     {
       "seed": 107,
@@ -751,7 +778,8 @@
       "decisions": 75,
       "meko_tool_calls": 502,
       "meko_tokens_saved": 3324400,
-      "patterns_learned": 3
+      "patterns_learned": 3,
+      "benign_decisions": 59
     },
     {
       "seed": 108,
@@ -781,7 +809,8 @@
       "decisions": 77,
       "meko_tool_calls": 0,
       "meko_tokens_saved": 0,
-      "patterns_learned": 0
+      "patterns_learned": 0,
+      "benign_decisions": 61
     },
     {
       "seed": 108,
@@ -811,7 +840,8 @@
       "decisions": 77,
       "meko_tool_calls": 512,
       "meko_tokens_saved": 3365800,
-      "patterns_learned": 3
+      "patterns_learned": 3,
+      "benign_decisions": 61
     },
     {
       "seed": 109,
@@ -841,7 +871,8 @@
       "decisions": 96,
       "meko_tool_calls": 0,
       "meko_tokens_saved": 0,
-      "patterns_learned": 0
+      "patterns_learned": 0,
+      "benign_decisions": 80
     },
     {
       "seed": 109,
@@ -871,7 +902,8 @@
       "decisions": 96,
       "meko_tool_calls": 586,
       "meko_tokens_saved": 4039000,
-      "patterns_learned": 3
+      "patterns_learned": 3,
+      "benign_decisions": 80
     },
     {
       "seed": 110,
@@ -901,7 +933,8 @@
       "decisions": 69,
       "meko_tool_calls": 0,
       "meko_tokens_saved": 0,
-      "patterns_learned": 0
+      "patterns_learned": 0,
+      "benign_decisions": 53
     },
     {
       "seed": 110,
@@ -931,7 +964,8 @@
       "decisions": 69,
       "meko_tool_calls": 474,
       "meko_tokens_saved": 3041000,
-      "patterns_learned": 3
+      "patterns_learned": 3,
+      "benign_decisions": 53
     }
   ],
   "strong_baseline": {
@@ -1001,6 +1035,12 @@
               "std": 0.8307,
               "min": 0.0,
               "max": 2.0
+            },
+            "benign_decisions": {
+              "mean": 60.7,
+              "std": 11.9168,
+              "min": 36.0,
+              "max": 80.0
             },
             "fraud_saved_pct": {
               "mean": 100.0,
@@ -1087,7 +1127,8 @@
             "patterns_learned": 0,
             "attack_catch_rate": 1.0,
             "fraud_saved_pct": 100.0,
-            "false_positive_rate": 0.0117
+            "benign_decisions": 607,
+            "false_positive_rate": 0.0148
           }
         }
       },
@@ -1121,7 +1162,8 @@
         "decisions": 83,
         "meko_tool_calls": 0,
         "meko_tokens_saved": 0,
-        "patterns_learned": 0
+        "patterns_learned": 0,
+        "benign_decisions": 67
       },
       {
         "seed": 102,
@@ -1150,7 +1192,8 @@
         "decisions": 76,
         "meko_tool_calls": 0,
         "meko_tokens_saved": 0,
-        "patterns_learned": 0
+        "patterns_learned": 0,
+        "benign_decisions": 60
       },
       {
         "seed": 103,
@@ -1179,7 +1222,8 @@
         "decisions": 52,
         "meko_tool_calls": 0,
         "meko_tokens_saved": 0,
-        "patterns_learned": 0
+        "patterns_learned": 0,
+        "benign_decisions": 36
       },
       {
         "seed": 104,
@@ -1208,7 +1252,8 @@
         "decisions": 72,
         "meko_tool_calls": 0,
         "meko_tokens_saved": 0,
-        "patterns_learned": 0
+        "patterns_learned": 0,
+        "benign_decisions": 56
       },
       {
         "seed": 105,
@@ -1237,7 +1282,8 @@
         "decisions": 94,
         "meko_tool_calls": 0,
         "meko_tokens_saved": 0,
-        "patterns_learned": 0
+        "patterns_learned": 0,
+        "benign_decisions": 78
       },
       {
         "seed": 106,
@@ -1266,7 +1312,8 @@
         "decisions": 73,
         "meko_tool_calls": 0,
         "meko_tokens_saved": 0,
-        "patterns_learned": 0
+        "patterns_learned": 0,
+        "benign_decisions": 57
       },
       {
         "seed": 107,
@@ -1295,7 +1342,8 @@
         "decisions": 75,
         "meko_tool_calls": 0,
         "meko_tokens_saved": 0,
-        "patterns_learned": 0
+        "patterns_learned": 0,
+        "benign_decisions": 59
       },
       {
         "seed": 108,
@@ -1324,7 +1372,8 @@
         "decisions": 77,
         "meko_tool_calls": 0,
         "meko_tokens_saved": 0,
-        "patterns_learned": 0
+        "patterns_learned": 0,
+        "benign_decisions": 61
       },
       {
         "seed": 109,
@@ -1353,7 +1402,8 @@
         "decisions": 96,
         "meko_tool_calls": 0,
         "meko_tokens_saved": 0,
-        "patterns_learned": 0
+        "patterns_learned": 0,
+        "benign_decisions": 80
       },
       {
         "seed": 110,
@@ -1382,7 +1432,8 @@
         "decisions": 69,
         "meko_tool_calls": 0,
         "meko_tokens_saved": 0,
-        "patterns_learned": 0
+        "patterns_learned": 0,
+        "benign_decisions": 53
       }
     ]
   }

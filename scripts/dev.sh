@@ -17,7 +17,7 @@ done
 
 if [ "$REBUILD" = "1" ] || [ ! -f "$ROOT/frontend/dist/index.html" ]; then
   echo "▸ building the web console…"
-  (cd "$ROOT/frontend" && npm install --no-fund --no-audit --silent && npx vite build >/dev/null)
+  (cd "$ROOT/frontend" && npm install --no-fund --no-audit --silent && npm run build >/dev/null)
 fi
 
 echo "▸ starting Raven console on http://127.0.0.1:${PORT}"

@@ -1,5 +1,7 @@
 # Judge Q&A — the short, honest answers
 
+> The example IDs, scores and results refer to the December 27 recording. Verify them against a fresh run before presenting the updated build.
+
 Prep for Demo Day / review questions. If you can say these in your own words, nothing about how
 the project was built matters more than the fact that it works and you understand it.
 
@@ -21,13 +23,13 @@ the policy as a guardrail — the stricter action always stands."*
 
 ## "How is this more than RAG / a vector database?"
 
-- Two datapacks with **governance**: `raven-signals` (tactical, 24 h TTL, only risk signals and
-  decision records) vs `raven-intel` (durable playbooks + confirmed patterns promoted to
+- Two datapacks with **governance**: `raven-signals` (tactical, 24 h TTL, risk signal memories and
+  decision traces) vs `raven-intel` (durable playbooks + confirmed patterns promoted to
   collective knowledge with `memory_promote`).
 - **Learning loop**: the curator distils confirmed cases into named `CONFIRMED PATTERN`s; later
   decisions cite them by name and by entity (e.g. the same device fingerprint days later).
 - **Traces and artifacts**: every decision has its factors, the exact retrieval with scores, the
-  tool calls, a conversation trace and an evidence bundle stored with `artifact_put`.
+  tool calls, a conversation trace and a trace. Flagged payments also have a bundle stored with `artifact_put`.
 - **Sharing across agents and tools**: Claude Code reads the same datapack over MCP
   (`scripts/cross_tool.sh`), and Meko datapacks can be shared with teammates on Cloud.
 
@@ -40,17 +42,14 @@ the policy as a guardrail — the stricter action always stands."*
   cross-channel logs into the prompt: it reaches 90/90 too, but reads **2,539 tokens/decision
   (3.1× Raven)** and learns 0 patterns — no cross-account memory, no intel. It is in
   `docs/BENCHMARK.md` and the Benchmark view.
-- Token counts use one deterministic estimator over the exact prompt text; Raven's count includes
-  every channel agent's and the curator's context — the baselines' silent agents are charged
-  nothing.
+- 812 and 2,436 are estimated decision prompt tokens. The historical report lacks complete
+  agent overhead. The raw-log baseline matched detection with fewer false positives (9 vs 34).
 
 ## "Why 5.5% false positives?"
 
-*"Most are the victims' own follow-on payments inside the 24-hour signal window and one legitimate
-new-phone purchase per shift — a step-up the real customer passes. That is the deliberate trade:
-7 of 9 takeovers are flagged at the attacker's probe transfer, one step before the drain, and F1
-still moves from 0.22 to 0.91. We report the friction instead of hiding it."* Also be clear about
-the simulator assumption: an attacker fails a step-up challenge, a customer passes.
+The historical mean across shifts is 5.5%. Pooling all legitimate payments gives 34/607 (5.6%).
+In the recorded demo three legitimate payments were blocked and one passed a challenge.
+The simulator assumes attackers fail step-ups. Only confirmed fraud reaches the revised curator.
 
 ## "Does it really run on Meko Cloud / YugabyteDB?"
 
@@ -96,7 +95,7 @@ confirmed patterns — transcript in `docs/cross_tool_demo.md`. On Meko Cloud, i
 > evidence and an artifact bundle; a curator turns confirmed cases into patterns promoted to a
 > second intel datapack, so the next takeover is caught at the probe transfer with a citation. I
 > measured it over 10 seeds: 90/90 takeovers caught vs 20/90 for the same agents without shared
-> memory, at two-thirds fewer context tokens per decision — and the same shift runs identically on
+> memory, at two-thirds fewer estimated decision prompt tokens — and the same shift runs identically on
 > Meko Cloud."
 
 ## Things to know cold (for live questions)
@@ -111,4 +110,4 @@ confirmed patterns — transcript in `docs/cross_tool_demo.md`. On Meko Cloud, i
   `D-0018` (card-testing cash-out), `D-0019` (honest false positive — legit new phone).
 - Commands: `./scripts/dev.sh --rebuild` (console), `./scripts/meko.sh start` (engine),
   `python3 -m raven.cli run --arm meko --mode demo --speed 0` (a full shift),
-  `python3 -m raven.cli bench --n 10 --strong` (benchmark), `python3 -m pytest -q` (34 tests).
+  `python3 -m raven.cli bench --n 10 --strong` (benchmark), `python3 -m pytest -q` (offline tests plus a live integration test).

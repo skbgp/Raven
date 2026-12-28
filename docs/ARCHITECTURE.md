@@ -36,8 +36,8 @@ Key files: `backend/raven/sim.py`, `policy.py`, `engine.py`, `meko_client.py`, `
 | **Login agent** `raven-login` | login | password resets (all), logins from a device that is not the account's usual device or from an unusual city | `password_reset` / `password_reset_anomaly`, `new_device_login`, `unusual_login` risk signals; conversation turn per signal | — |
 | **Device agent** `raven-device` | device | device enrolments | `new_device_enrollment` and — when shared memory already has the fingerprint on another account — `shared_device` risk signals | links one fingerprint across accounts |
 | **Support agent** `raven-support` | support | SIM-swap tickets, profile changes, high-risk support tickets | `sim_swap`, `profile_change` risk signals (severity high) | — |
-| **Transaction agent** `raven-txn` | payments | payment decisions (`amount ≥ $250`, or `p2p`/`ach`/`wire`), plus new beneficiaries, plus sub-$5 card-not-present transactions on unrecognised devices | `new_beneficiary` / `shared_beneficiary`, `card_testing_micro` (burst of ≥2 micro-transactions on one device within 30 min), `decision_record` memories, evidence-bundle artifacts, conversation traces | **ALLOW / STEP_UP / BLOCK** + risk score |
-| **Curator agent** `raven-curator` | learning | confirmed cases (block, or step-up the attacker failed) | `CONFIRMED PATTERN …` memories in `raven-intel` + `memory_promote` into collective knowledge; conversation traces | learns reusable attacker patterns |
+| **Transaction agent** `raven-txn` | payments | payment decisions (`amount ≥ $250`, or `p2p`/`ach`/`wire`), plus new beneficiaries, plus sub-$5 card-not-present transactions on unrecognised devices | `new_beneficiary` / `shared_beneficiary`, `card_testing_micro` (burst of ≥2 micro-transactions on one device within 30 min), evidence-bundle artifacts, conversation traces | **ALLOW / STEP_UP / BLOCK** + risk score |
+| **Curator agent** `raven-curator` | learning | simulator-confirmed fraud after a block or failed step-up | `CONFIRMED PATTERN …` memories in `raven-intel` + `memory_promote` into collective knowledge; conversation traces | learns reusable attacker patterns |
 | **Archive** `raven-archive` | seed | — | uploads the 5 playbooks to the intel KB; adds and promotes the 2 prior incidents | — |
 | **Copilot** `raven-copilot` | explanation | analyst questions | `context_search` + a conversation turn per answer | — |
 
@@ -55,7 +55,6 @@ In the **baseline arm** only the transaction agent runs (see §8).
 | Memory type (`metadata.type`) | Written by | Example text | Metadata |
 |---|---|---|---|
 | `risk_signal` | channel agents + transaction agent | `RISK SIGNAL [raven-support] on A-1025 · sim_swap · 2026-11-03T21:32:00Z · Support channel: SIM-swap ticket: phone ending 3440 via support — "Caller reports lost handset and requests SIM swap."` | `signal_types[]`, `account`, `device_hash`, `ip`, `beneficiary_id`, `accounts[]`, `severity`, `agent`, `ts` |
-| `decision_record` | transaction agent | `DECISION [raven-transaction] D-0014 on A-1025 · BLOCK · score 15 · $69.38 to Transfer to J. Dlamini · 2026-11-03T22:03:00Z — BLOCK …` | `action`, `score`, `account`, `decision_id`, `amount`, `ts` |
 
 Rules:
 
@@ -141,7 +140,7 @@ One rule table (`backend/raven/policy.py`), evaluated over whatever context the 
 | pattern combo | `combo:device_farm` (shared device signal present) | +3 |
 | pattern combo | `combo:card_testing` (card-testing micro burst signal present) | +3 |
 | pattern combo | `combo:shared_beneficiary` (shared mule beneficiary + first-time beneficiary) | +2 |
-| intel | `intel:known_entity` — payment/account entity appears in a `CONFIRMED PATTERN` text | +3 (once) |
+| intel | `intel:known_entity` — exact device, beneficiary or IP in the confirmed case’s Entities field | +3 (once) |
 | intel | `intel:pattern_match` — `CONFIRMED PATTERN` whose distinctive signal terms match signals held | +2 (max 2 patterns) |
 | intel | `intel:playbook_rule` — playbook chunk matching the signals held | +1 (once) |
 | payment (visible in both arms) | amount > 2.8× account average | +1 |
@@ -176,7 +175,10 @@ The policy brain decides the action; the **simulator's ground truth resolves wha
 | block | fraud | `blocked` | funds saved, true positive |
 | block | benign | `blocked` | false positive |
 
-A confirmed case is a block, or a step-up the attacker failed → `_curate()` is called.
+After scoring, only flagged payments with positive fraud feedback from the simulator reach
+`_curate()`. A legitimate block is a false positive. It cannot create a pattern.
+When a retrieved case is present, the engine also computes the policy score without curator
+cases on the same evidence. This comparison is stored in `curation_comparison` before LLM review.
 
 ## 5b. Optional LLM decision brain (Claude proposes, policy is the guardrail)
 
@@ -223,9 +225,9 @@ final action = stricter(llm_action, policy_action)      allow < step_up < block
 
 For every payment decision the transaction agent:
 
-1. records its reasoning and `plan` (the two `context_search` calls, the policy version and score,
+1. records its reasoning and `plan` (the actual signals and intel search tools, the policy version and score,
    the artifact write, the trace write) via `conversation_add_message` in its own conversation;
-2. stores a `decision_record` memory in `raven-signals`;
+2. includes the decision ID and account in the searchable conversation input;
 3. for every block or step-up, stores an **evidence bundle** artifact
    (`evidence_D-0014_A-1025.json`, 5–8 KB) containing the payment, the factors, and the top 10
    evidence items (datapack, source, agent, score, text) via `artifact_put`;
@@ -239,7 +241,7 @@ real numbers are in [WALKTHROUGHS.md](WALKTHROUGHS.md).
 ## 7. Curator: learning loop
 
 ```
-decision with outcome blocked | saved_by_step_up
+flagged payment + simulator confirms fraud
         │
         ▼
 classify signals → pattern key (table in §3)
@@ -257,8 +259,8 @@ context_search(intel, "confirmed pattern <PATTERN> device … beneficiary …")
 
 The next decision for any account that shares a signal type or an entity (device, beneficiary, IP)
 now retrieves the learned pattern from intel: `intel:known_entity` (+3) and/or
-`intel:pattern_match` (+2). That is the "remember the attacker" loop, and the benchmark shows it
-generalising across seeds (30 patterns learned, 0 baseline).
+`intel:pattern_match` (+2). Case Room shows the direct change in score and action for each retrieved case set.
+A count of promotions alone cannot establish improvement on unseen cases.
 
 ## 8. The baseline arm (same agents, no shared memory)
 
@@ -288,10 +290,9 @@ per decision (3.1× Raven)**, 0 patterns learned.
 Fairness notes:
 
 - **Same policy, same thresholds, same seeds, same simulator.** Only the context differs.
-- **Tokens are counted identically** with `policy.estimate_tokens` (ceil(len/4)) over the exact
-  briefing text each agent would send a model. Raven's count **includes** every channel agent's
-  context and the curator's; the baseline's silent channel agents are not charged anything. The
-  reduction is therefore conservative.
+- `tokens_per_decision` estimates payment prompts only. The all-agent estimate includes
+  beneficiary and micro-transaction signal handling, other channel work and curation.
+  The estimator rounds each briefing up to one token per four characters.
 - The baseline is blind to ground truth exactly like Raven.
 - Determinism: the policy, simulator and token estimator are deterministic; the same seed gives the
   same decisions twice (verified during development).

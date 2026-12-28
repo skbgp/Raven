@@ -226,6 +226,7 @@ async def api_run_stream(request: Request) -> StreamingResponse | JSONResponse:
                 if await request.is_disconnected():
                     break
                 if cur.get("status") != "running":
+                    yield _payload({"kind": "snapshot_final", "run": _snapshot(cur)})
                     yield _payload({"kind": "stream_end"})
                     break
                 try:
@@ -235,10 +236,9 @@ async def api_run_stream(request: Request) -> StreamingResponse | JSONResponse:
                     if fresh:
                         cur = fresh
                     continue
-                if cur is not run:
-                    seq = int(item.get("seq") or 0)
-                    if seq and seq <= last_seq:
-                        continue
+                seq = int(item.get("seq") or 0)
+                if seq and seq <= last_seq:
+                    continue
                 yield _payload(item)
                 if item.get("kind") == "run_complete":
                     # give the UI the final metrics snapshot, then close
@@ -615,7 +615,7 @@ async def api_benchmark_start(request: Request) -> JSONResponse:
             {
                 "running": True,
                 "done": 0,
-                "total": len(seeds) * 2,
+                "total": len(seeds) * 3,
                 "current": None,
                 "started_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 "finished_at": None,
@@ -630,7 +630,7 @@ async def api_benchmark_start(request: Request) -> JSONResponse:
 
     def work() -> None:
         try:
-            benchmark.run_benchmark(seeds, settings=_settings(), progress=progress)
+            benchmark.run_benchmark(seeds, settings=_settings(), progress=progress, include_strong=True)
             with _BENCH_LOCK:
                 _BENCH_STATE["running"] = False
                 _BENCH_STATE["finished_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())

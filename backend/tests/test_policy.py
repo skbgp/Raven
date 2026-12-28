@@ -175,3 +175,23 @@ def test_deterministic_scoring():
 def test_token_estimator_is_stable():
     assert policy.estimate_tokens("") == 0
     assert policy.estimate_tokens("a" * 400) == 100
+
+
+def test_future_and_undated_signals_do_not_score():
+    for ts in ("2026-11-03T22:01:00Z", None, "bad"):
+        hit = signal("SIM swap", ["sim_swap"], ts=ts)
+        assert policy.evaluate_payment(payment(), ACCOUNT, evidence=[hit]).signal_score == 0
+
+
+def test_victim_id_and_partial_indicators_do_not_identify_an_attacker():
+    hit = intel("CONFIRMED PATTERN DEVICE-FARM-ATO (case CASE-1): A-1001. Entities: dev-usable2, B-100. Signals: shared_device.")
+    assert policy.is_curated_pattern(hit)
+    assert not policy.is_curated_pattern(intel("CONFIRMED PATTERN CARD-TESTING (prior incident IR-001)"))
+    assert policy.evaluate_payment(payment(amount=5), ACCOUNT, evidence=[hit]).score == 0
+
+
+def test_raw_history_crosses_midnight_once():
+    txn = payment(_day=1, _minute=1445)
+    reset = {"type": "sim_swap", "_day": 0, "_minute": 1435}
+    assert policy.evaluate_payment(txn, ACCOUNT, raw_events=[reset]).signal_score == 2
+    assert policy.evaluate_payment(payment(_minute=2876), ACCOUNT, raw_events=[reset]).signal_score == 0

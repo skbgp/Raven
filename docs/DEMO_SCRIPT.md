@@ -1,5 +1,7 @@
 # Demo recording script (under 5 minutes) + checklist
 
+> The example IDs, scores and results refer to the December 27 recording. Verify them against a fresh run before presenting the updated build.
+
 > One-page, click-by-click version for the actual recording: [RECORDING_SHEET.md](RECORDING_SHEET.md).
 
 Goal of the video: show, in one unbroken story, that **four agents share signals through Meko,
@@ -107,12 +109,11 @@ decisions are all in Case Room afterwards.)
 
 - Click **Benchmark** (the 10-seed results are already there).
 - Read the six cards: **90/90 attacks caught vs 20/90**, **100% fraud dollars saved vs 36.8%**,
-  **813 context tokens per decision vs 2,436 (−66.6%)**, **F1 0.906 vs 0.222**, false-positive rate
+  **812 estimated decision prompt tokens vs 2,436 (−66.7%)**, **F1 0.906 vs 0.222**, false-positive rate
   5.5% (the honest trade), **30 attacker patterns learned vs 0**.
 - One line on method: *"same simulator, same policy, same 10 seeds — only the context architecture
   changes; the baseline stuffs the playbook and its own history into every prompt. Even a stronger
-  ablation that stuffs the account's raw cross-channel logs catches 9/9 — at 3.1× the context
-  tokens and with zero learned patterns."*
+  ablation that stuffs the account's raw cross-channel logs catches 9/9 — at 3.1× the estimated prompt size, with fewer false positives."*
 
 ### 4:45 – 4:55 · Close
 

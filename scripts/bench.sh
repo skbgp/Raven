@@ -11,17 +11,5 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 "$ROOT/scripts/meko.sh" start >/dev/null
 
 cd "$ROOT/backend"
-export RAVEN_SIGNALS_DATAPACK=raven-bench-signals
-export RAVEN_INTEL_DATAPACK=raven-bench-intel
-
-python3 -u -m raven.cli bench "$@"
-
-# clean up the throw-away benchmark datapacks
-python3 - <<'PY'
-from raven import config, meko_setup
-s = config.load_settings(); c = meko_setup.connect(s)
-for d in c.list_datapacks():
-    if "bench" in (d.get("datapack_name") or ""):
-        c.delete_datapack(d["datapack_id"])
-PY
-echo "✓ benchmark datapacks cleaned up"
+# The Python runner owns per-seed datapacks for both CLI and console runs.
+exec python3 -u -m raven.cli bench "$@"

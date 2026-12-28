@@ -85,6 +85,12 @@ export type Decision = {
   beneficiary_id?: string;
   action: "allow" | "step_up" | "block";
   score: number;
+  curation_comparison?: {
+    without_action: string;
+    without_score: number;
+    with_action: string;
+    with_score: number;
+  } | null;
   signal_score: number;
   risk_band: string;
   summary: string;
@@ -348,6 +354,10 @@ export type BenchRun = {
   run_id: string;
   status: string;
   seconds: number;
+  attacks_caught?: number;
+  attacks_total?: number;
+  fraud_f1?: number;
+  tokens_per_decision?: number;
   [k: string]: unknown;
 };
 
@@ -365,6 +375,7 @@ export type BenchmarkResp = {
     fraud_f1_gain?: number;
   };
   runs: BenchRun[];
+  strong_baseline?: { summary: { arms: { baseline_raw?: BenchArmMetrics } } };
 };
 
 export type BenchStatus = {

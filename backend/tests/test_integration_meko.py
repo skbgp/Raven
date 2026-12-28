@@ -30,8 +30,9 @@ pytestmark = pytest.mark.skipif(not _meko_up(), reason="local Meko is not runnin
 def settings() -> config.Settings:
     s = config.load_settings()
     s.mcp_url = f"{BASE}/mcp"
-    s.signals_datapack = "raven-test-signals"
-    s.intel_datapack = "raven-test-intel"
+    prefix = f"raven-test-{uuid.uuid4().hex[:12]}"
+    s.signals_datapack = f"{prefix}-signals"
+    s.intel_datapack = f"{prefix}-intel"
     s.mcp_token = (config.ROOT / ".meko-data" / "client.token").read_text().strip()
     return s
 
@@ -39,7 +40,7 @@ def settings() -> config.Settings:
 def test_workspace_lifecycle_and_primitives(settings):
     client = meko_setup.connect(settings)
     try:
-        ws = meko_setup.ensure_workspace(client, settings, reset=True, seed=True, log=lambda m: None)
+        ws = meko_setup.ensure_workspace(client, settings, reset=False, seed=True, log=lambda m: None)
         assert ws.signals_id and ws.intel_id and ws.signals_id != ws.intel_id
 
         conv = client.conversation_create(

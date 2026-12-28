@@ -57,7 +57,8 @@ def cmd_run(args) -> int:
         "decisions", "attacks_total", "attacks_caught", "attack_catch_rate", "early_detections",
         "mean_steps_early", "fraud_f1", "precision", "recall", "false_positives", "false_positive_rate",
         "fraud_amount_total", "fraud_saved", "fraud_loss", "fraud_saved_pct",
-        "tokens_per_decision", "tokens_total", "meko_tool_calls", "meko_tokens_saved", "patterns_learned",
+        "benign_blocked", "benign_step_ups", "curation_action_changes",
+        "tokens_per_decision", "all_agent_tokens_per_decision", "tokens_total", "meko_tool_calls", "meko_tokens_saved", "patterns_learned",
     ]
     print(f"run {run['run_id']} · arm={run['arm']} seed={run['seed']} status={run['status']}")
     for k in keys:
@@ -65,7 +66,7 @@ def cmd_run(args) -> int:
             print(f"  {k:<24} {m[k]}")
     if args.verbose:
         print(json.dumps(run.get("scenario", {}), indent=2))
-    return 0
+    return 0 if run["status"] == "complete" else 1
 
 
 def cmd_bench(args) -> int:
@@ -80,7 +81,7 @@ def cmd_bench(args) -> int:
             flush=True,
         )
 
-    print(f"Running two-arm benchmark on {len(seeds)} seeds: {seeds}")
+    print(f"Running benchmark on {len(seeds)} seeds: {seeds}")
     out = benchmark.run_benchmark(seeds, progress=progress, include_strong=bool(getattr(args, "strong", False)))
     print()
     print(benchmark.format_table(out))

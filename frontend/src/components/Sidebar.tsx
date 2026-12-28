@@ -61,7 +61,7 @@ export default function Sidebar({
             let badge: string | null = null;
             if (item.id === "cases" && decisionCount) badge = String(decisionCount);
             if (item.id === "memory" && signalCount) badge = String(signalCount);
-            if (item.id === "benchmark" && benchReduction != null) badge = `−${Math.round(benchReduction)}%`;
+            if (item.id === "benchmark" && benchReduction != null) badge = `${benchReduction > 0 ? "−" : benchReduction < 0 ? "+" : ""}${Math.round(Math.abs(benchReduction))}%`;
             if (item.id === "live" && runStatus === "running") badge = "live";
             return (
               <button

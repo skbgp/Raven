@@ -309,7 +309,7 @@ class Shift:
                 query=query,
                 limit=max(limit, 25),
                 tag=datapack,
-                allow_error=True,
+                allow_error=False,
             )
         if res is None:
             # Meko Cloud: context_search takes no metadata filters. memory_search returns the
@@ -322,10 +322,10 @@ class Shift:
                 agent_id=agent,
                 query=query,
                 limit=400,
-                allow_error=True,
+                allow_error=False,
             )
             if isinstance(raw, dict) and raw.get("error"):
-                res = SearchResult(query=query, raw=raw)
+                raise MekoError("Signal search failed")
             else:
                 res = normalize_memory_search(raw, query, datapack=datapack)
         if datapack == "intel" and res is None:
@@ -365,7 +365,7 @@ class Shift:
             agent_id=agent,
             query=query,
             limit=limit,
-            allow_error=True,
+            allow_error=False,
         )
         call = {
             "tool": "context_search" if self.client.is_local else "knowledgebase_search",
@@ -443,6 +443,8 @@ class Shift:
             text=text,
             metadata=metadata,
         )
+        if not mid:
+            raise MekoError(f"Missing memory receipt for {agent}")
         self._count_tool(tool_calls=1, memory_adds=1)
         return mid
 
@@ -951,7 +953,7 @@ class Shift:
         agent = config.AGENT_TRANSACTION
         acct = account["account_id"]
         dev = event.get("device_id")
-        minute = int(event.get("_day", 0)) * 1440 + int(event.get("_minute", 0))
+        minute = policy.event_minute(event)
         seen = self._micro_seen.setdefault(dev, [])
         seen.append({"minute": minute, "account": acct, "amount": event.get("amount"), "event_id": event.get("id")})
         recent = [m for m in seen if 0 <= minute - m["minute"] <= 30]
@@ -1104,9 +1106,10 @@ class Shift:
         acct = account["account_id"]
         amount = float(event.get("amount") or 0.0)
         gt = event.get("gt") or {}
-        is_fraud = bool(gt.get("is_fraud"))
+        event = sim.strip_gt(event)
         agent = config.AGENT_TRANSACTION
 
+        comparison = None
         if self.arm == "meko":
             query = self._payment_query(event)
             sig_hits, calls, savings = self.search_signals(agent, query, limit=15, filters={"account": event.get("account_id")})
@@ -1116,18 +1119,27 @@ class Shift:
             savings = {k: savings[k] + intel_savings[k] for k in ("saved", "sent", "baseline")}
             hits = sig_hits + intel_hits
             dec = policy.evaluate_payment(event, account, evidence=hits, history_txns=None, allow_history_features=False)
+            # Hold the retrieved signals and seeded knowledge fixed. This comparison
+            # measures the direct score contribution, not a new retrieval or LLM call.
+            without_cases = [h for h in hits if not policy.is_curated_pattern(h)]
+            if len(without_cases) != len(hits):
+                prior = policy.evaluate_payment(event, account, evidence=without_cases)
+                comparison = {
+                    "without_score": prior.score, "without_action": prior.action,
+                    "with_score": dec.score, "with_action": dec.action,
+                }
             briefing_tokens = policy.estimate_tokens(self._briefing_shared_text(event, hits))
             relevant_hits = hits
         else:
             hist = list(history or [])
             raw_events: list[dict] | None = None
             if self.arm == "baseline_raw":
-                ev_min = int(event.get("_day", 0)) * 1440 + int(event.get("_minute", 0))
+                ev_min = policy.event_minute(event)
                 raw_events = [
                     e
                     for e in self._raw_log.get(acct, [])
                     if e.get("id") != event.get("id")
-                    and 0 <= ev_min - (int(e.get("_day", 0)) * 1440 + int(e.get("_minute", 0))) <= 24 * 60
+                    and 0 <= ev_min - policy.event_minute(e) <= 24 * 60
                 ]
             dec = policy.evaluate_payment(
                 event,
@@ -1189,6 +1201,9 @@ class Shift:
 
         # -------- resolve the outcome (step-up challenge: attacker fails, real customer passes)
         action = dec.action
+        # Simulated post-decision adjudication. Never feed labels to the scoring policy.
+        is_fraud = bool(gt.get("is_fraud"))
+        confirmed = is_fraud and action in ("block", "step_up")
         if action == "block":
             outcome = "blocked"
         elif action == "step_up":
@@ -1220,6 +1235,7 @@ class Shift:
             "policy_version": dec.policy_version,
             "outcome": outcome,
             "is_fraud": is_fraud,
+            "confirmation_source": "simulator" if confirmed else None,
             "campaign_id": gt.get("campaign"),
             "stage": gt.get("stage"),
             "step_index": gt.get("step_index"),
@@ -1247,6 +1263,7 @@ class Shift:
             "conversation_id": self.convs.get(agent) if self.arm == "meko" else None,
             "run_id": self.run_id,
             "llm_review": llm_review_rec,
+            "curation_comparison": comparison,
         }
 
         if self.arm == "meko":
@@ -1305,32 +1322,9 @@ class Shift:
                             "created_at": _now_iso(),
                         }
                     )
-            # record the decision as a memory so future decisions and analysts can find it
-            mem_text = (
-                f"DECISION [{agent}] {decision_id} on {acct} · {action.upper()} · score {dec.score} · "
-                f"${amount:,.2f} to {event.get('merchant_name') or 'merchant'} · {event.get('ts')} — {dec.summary}"
-            )
-            self.add_memory(
-                agent,
-                "signals",
-                mem_text,
-                {
-                    "type": "decision_record",
-                    "action": action,
-                    "score": dec.score,
-                    "account": acct,
-                    "decision_id": decision_id,
-                    "amount": amount,
-                    "severity": dec.risk_band,
-                    "agent": agent,
-                    "event_type": "transaction",
-                    "source_event": event.get("id"),
-                    "ts": event.get("ts"),
-                },
-            )
+            # Keep decisions searchable in conversations without polluting signal memory.
             plan = [
-                f"context_search(signals): \"{query}\"",
-                f"context_search(intel): \"{intel_query[:140]}\"",
+                *(f"{call['tool']}({call['datapack']}): {call['query']}" for call in calls),
                 f"policy {dec.policy_version}: score {dec.score} → {action}",
             ]
             if record["artifact"]:
@@ -1338,7 +1332,7 @@ class Shift:
             plan.append("conversation_add_message: decision trace")
             self.add_turn(
                 agent,
-                input_text=sim.event_summary(event),
+                input_text=f"{decision_id} on {acct} · {sim.event_summary(event)}",
                 output_text=f"{action.upper()} (score {dec.score}) — {dec.summary}",
                 reasoning=dec.reasoning,
                 plan=plan,
@@ -1360,7 +1354,7 @@ class Shift:
         self.emit("decision", decision=record, **self._live_state(agent))
 
         # -------- curator: confirm the case and learn a reusable pattern
-        if self.arm == "meko" and outcome in ("blocked", "saved_by_step_up"):
+        if self.arm == "meko" and confirmed:
             self._curate(record, event, account, relevant_hits)
 
         return record
@@ -1421,7 +1415,6 @@ class Shift:
                 ],
                 metadata={"decision_id": decision["decision_id"], "pattern": pattern, "new": False},
             )
-            self._stat(agent)["actions"] += 1
             return
 
         text = (
@@ -1453,6 +1446,8 @@ class Shift:
             )
             promoted = bool(isinstance(r, dict) and r.get("inserted_ids"))
             self._count_tool(tool_calls=1)
+        if not promoted:
+            raise MekoError(f"No promotion receipt for {pattern} ({case_id})")
         pat_rec = {
             "pattern": pattern,
             "case_id": case_id,
@@ -1477,6 +1472,7 @@ class Shift:
             f"knowledge so every agent's next search finds it."
         )
         tokens = estimate_briefing_tokens(query, intel_hits, payment=None)
+        self._stat(agent)["tokens_context"] += tokens
         self.add_turn(
             agent,
             input_text=f"Case {case_id}: {decision['action'].upper()} on {acct} scored {decision['score']}",
@@ -1515,6 +1511,19 @@ class Shift:
 
     # ------------------------------------------------------------------ main loop
     def execute(self) -> dict:
+        try:
+            return self._execute()
+        except Exception as exc:
+            # The HTTP and CLI paths must both terminate a failed run.
+            self.run.update(status="error", error=f"{type(exc).__name__}: {exc}")
+            self.emit("error", message=self.run["error"])
+            self._persist()
+            return self.run
+        finally:
+            if self.client is not None:
+                self.client.close()
+
+    def _execute(self) -> dict:
         scenario = sim.generate(self.seed, profile=str(self.cfg.get("profile", "bench")))
         self.run["scenario"] = {
             "seed": self.seed,
@@ -1580,6 +1589,8 @@ class Shift:
             public = sim.strip_gt(event)
             summary = sim.event_summary(event)
             public_summary = {**public, "summary": summary}
+            original = event
+            event = public
             routed_to, notable = self._route(event, account)
             self.emit("event", event=public_summary, routed_to=routed_to)
             try:
@@ -1589,7 +1600,7 @@ class Shift:
                     # keep the agent's own transaction history up to date for the siloed arm
                     hist = self._hist.setdefault(event["account_id"], [])
                     if event.get("requires_decision"):
-                        self.decide_payment(event, account, history=hist)
+                        self.decide_payment(original, account, history=hist)
                     elif self.arm == "meko" and notable == "micro":
                         self._handle_micro_transaction(event, account)
                     hist.append(event)
@@ -1605,7 +1616,10 @@ class Shift:
                     elif event["type"] == "beneficiary_add":
                         self._handle_beneficiary_event(event, account)
             except MekoError as e:
-                self.emit("error", message=str(e)[:300], event_id=event.get("id"))
+                self.run.update(status="error", error=str(e)[:300])
+                self.emit("error", message=self.run["error"], event_id=event.get("id"))
+                self._persist()
+                return self.run
 
         self._finalize(scenario)
         return self.run
@@ -1696,12 +1710,11 @@ class Shift:
         recall = len(tp) / (len(tp) + len(fn)) if (tp or fn) else 1.0
         f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0.0
         tokens = [d["tokens_context"] for d in decisions]
-        channel_tokens = sum(
-            s.get("tokens_context", 0)
-            for a, s in run["agent_stats"].items()
-            if a not in (config.AGENT_TRANSACTION, config.AGENT_CURATOR)
-        )
-        curator_tokens = sum(s.get("tokens_context", 0) for a, s in run["agent_stats"].items() if a == config.AGENT_CURATOR)
+        # The transaction agent also handles beneficiary and micro-payment signals.
+        # Its counter contains those actions AND the decision prompts.
+        total_tokens = sum(s["tokens_context"] for s in run["agent_stats"].values())
+        curator_tokens = run["agent_stats"].get(config.AGENT_CURATOR, {}).get("tokens_context", 0)
+        channel_tokens = total_tokens - sum(tokens) - curator_tokens
         metrics = {
             "decisions": len(decisions),
             "fraud_decisions": len(fraud_decisions),
@@ -1725,7 +1738,8 @@ class Shift:
             "fraud_saved": round(total_saved, 2),
             "fraud_loss": round(total_loss, 2),
             "fraud_saved_pct": round(100.0 * total_saved / total_fraud_amount, 1) if total_fraud_amount else 0.0,
-            "tokens_total": int(sum(tokens) + channel_tokens + curator_tokens),
+            "tokens_total": total_tokens,
+            "all_agent_tokens_per_decision": round(total_tokens / len(decisions), 1) if decisions else 0.0,
             "tokens_decision_prompts": int(sum(tokens)),
             "tokens_channel_agents": int(channel_tokens),
             "tokens_curator": int(curator_tokens),
@@ -1738,7 +1752,11 @@ class Shift:
             "meko_memory_adds": int(run["meko"].get("memory_adds", 0)),
             "meko_conversation_turns": int(run["meko"].get("conversation_turns", 0)),
             "artifacts": len(run["artifacts"]),
-            "patterns_learned": len([p for p in run["patterns"] if p.get("new")]),
+            "curation_action_changes": sum(
+                1 for d in decisions if (c := d.get("curation_comparison"))
+                and c["with_action"] != c["without_action"]
+            ),
+            "patterns_learned": len([p for p in run["patterns"] if p.get("new") and p.get("promoted")]),
             "per_victim": per_victim,
             "wall_time_ms": int((time.time() - self.t0) * 1000),
         }
@@ -1778,14 +1796,7 @@ def run_shift(cfg: dict, settings: config.Settings | None = None) -> dict:
     shift = Shift(cfg, settings)
     with RUNS_LOCK:
         RUNS[shift.run_id] = shift.run
-    try:
-        return shift.execute()
-    except Exception as e:  # noqa: BLE001 - recorded on the run, never kills the server
-        shift.run["status"] = "error"
-        shift.run["error"] = f"{type(e).__name__}: {e}"
-        shift.emit("error", message=shift.run["error"])
-        shift._persist()
-        return shift.run
+    return shift.execute()
 
 
 def start_shift_async(cfg: dict, settings: config.Settings | None = None) -> str:

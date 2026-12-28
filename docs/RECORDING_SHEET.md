@@ -1,5 +1,7 @@
 # Recording sheet — ContextCon demo video (target 4:30–4:50)
 
+> The example IDs, scores and results refer to the December 27 recording. Verify them against a fresh run before presenting the updated build.
+
 One page, screen by screen. Read the **say** lines in your own words — don't read them robotically.
 Total hard limit: **under 5:00**.
 
@@ -31,7 +33,7 @@ lands in a different agent that forgets everything. Here, four agents share one 
 
 **Screen**: point at the sidebar (Meko connected, `raven-signals`, `raven-intel`) and the agent floor.
 
-**Say**: "Two Meko datapacks: `raven-signals` holds the shift's risk signals, decision records,
+**Say**: "Two Meko datapacks: `raven-signals` holds the shift's risk signals,
 traces and evidence artifacts. `raven-intel` is durable — the fraud playbooks, two prior
 incidents, and confirmed attacker patterns the curator promotes to collective knowledge. Login,
 device, support and transaction agents write and read signals there; the curator learns."
@@ -91,9 +93,9 @@ Sidebar **Benchmark**.
 
 **Say**: "Ten seeds, same simulator, same policy, only the context architecture changes:
 90 of 90 takeovers caught versus 20 of 90 for the same agents without shared memory; 100% of
-exposed dollars saved versus 37%; F1 0.906 versus 0.222; and 812 context tokens per decision
+exposed dollars saved versus 37%; F1 0.906 versus 0.222; and 812 estimated decision prompt tokens
 versus 2,436 — two-thirds fewer. Even a stronger baseline that stuffs the whole raw channel log
-catches them all — at three times the tokens and zero learned patterns."
+catches them all — at three times the estimated prompt size, with fewer false positives."
 
 ## 4:30–4:45 · Close
 

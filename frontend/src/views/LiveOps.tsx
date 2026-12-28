@@ -239,6 +239,8 @@ export default function LiveOps({
                 </span>
                 <span>
                   false positives <span className="font-semibold text-[#241f18]">{String(m.false_positives ?? 0)}</span>
+                  {m.benign_blocked != null && m.benign_step_ups != null &&
+                    ` (${m.benign_blocked} blocked, ${m.benign_step_ups} passed step-up)`}
                 </span>
                 <button
                   onClick={() => onNavigate("cases")}

@@ -47,7 +47,7 @@ export function AgentChip({ agent, showName = true }: { agent: string | null | u
     <span
       className={cx(
         "inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-[1px] text-[10px] font-medium tracking-wide",
-        st.text,
+        st.color,
         st.bg,
         st.border,
       )}

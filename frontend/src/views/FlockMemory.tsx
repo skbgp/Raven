@@ -309,7 +309,7 @@ export default function FlockMemory({
                 [
                   ["all", "All memories"],
                   ["risk_signal", "Risk signals"],
-                  ["decision_record", "Decision records"],
+                  ["decision_record", "Legacy decisions"],
                 ] as ["all" | "risk_signal" | "decision_record", string][]
               ).map(([id, label]) => (
                 <button
@@ -323,7 +323,7 @@ export default function FlockMemory({
                   {label}
                 </button>
               ))}
-              <span className="ml-auto text-[10px] text-[#a2988a]">only risk signals, decisions and confirmed patterns are ever stored — never raw events</span>
+              <span className="ml-auto text-[10px] text-[#a2988a]">New decisions are recorded in conversation traces. View them in Case Room.</span>
             </div>
             {signalMems.length === 0 ? (
               <Empty

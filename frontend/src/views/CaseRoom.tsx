@@ -107,7 +107,7 @@ export default function CaseRoom({
           </div>
           <p className="mt-1 text-[12px] text-[#857b6c]">
             {fmtNum(counts.total)} decisions · {fmtNum(counts.fraud)} fraudulent payments planted ·{" "}
-            <span className="text-[#2e5f3f]">{String(m.attacks_caught ?? 0)}/{String(m.attacks_total ?? 0)} attacks caught before the drain</span> ·{" "}
+            <span className="text-[#2e5f3f]">{String(m.attacks_caught ?? 0)}/{String(m.attacks_total ?? 0)} drains stopped</span> ·{" "}
             F1 <span className="text-[#3f3930]">{String(m.fraud_f1 ?? "—")}</span>
           </p>
         </div>
@@ -181,7 +181,8 @@ export default function CaseRoom({
                 )}
                 {d.artifact && <Pill tone="sky">evidence bundle</Pill>}
                 {d.action !== "allow" && d.is_fraud && <Pill tone="teal">caught</Pill>}
-                {!d.is_fraud && d.action !== "allow" && <Pill tone="amber">friction</Pill>}
+                {!d.is_fraud && d.action === "step_up" && <Pill tone="amber">step-up passed</Pill>}
+                {!d.is_fraud && d.action === "block" && <Pill tone="rose">false block</Pill>}
                 {d.is_fraud && d.action === "allow" && <Pill tone="rose">missed</Pill>}
               </div>
             </button>

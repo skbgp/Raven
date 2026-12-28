@@ -181,6 +181,13 @@ def _ordered_signals(signals: set[str]) -> list[str]:
     return sorted(signals, key=lambda s: (-SIGNAL_WEIGHTS.get(s, 0), order.index(s) if s in order else 99))
 
 
+def event_minute(event: dict) -> int:
+    """Simulator _minute already includes the day offset."""
+    if "_minute" in event:
+        return int(event["_minute"])
+    return int(event.get("_day", 0)) * 1440 + int(event.get("minute_of_day", 0))
+
+
 def _raw_event_signals(event: dict, account: dict, raw_events: list[dict]) -> list[Hit]:
     """Derive the same risk-signal vocabulary from stuffed raw channel events (last 24 h).
 
@@ -192,7 +199,7 @@ def _raw_event_signals(event: dict, account: dict, raw_events: list[dict]) -> li
     acct = account["account_id"]
     usual_dev = (account.get("usual_device") or {}).get("device_id") or ""
     home_city = account.get("city")
-    ev_min = int(event.get("_day", 0)) * 1440 + int(event.get("_minute", 0))
+    ev_min = event_minute(event)
     derived: list[Hit] = []
     seen: set[str] = set()
 
@@ -219,8 +226,8 @@ def _raw_event_signals(event: dict, account: dict, raw_events: list[dict]) -> li
         )
 
     for e in raw_events or []:
-        t_min = int(e.get("_day", 0)) * 1440 + int(e.get("_minute", e.get("minute_of_day", 0)))
-        if t_min <= 0 and e.get("ts"):
+        t_min = event_minute(e)
+        if "_minute" not in e and "minute_of_day" not in e:
             continue
         age = ev_min - t_min
         if not (0 <= age <= 24 * 60):
@@ -248,6 +255,13 @@ def _raw_event_signals(event: dict, account: dict, raw_events: list[dict]) -> li
         elif et == "beneficiary_add":
             add("new_beneficiary", e, f"first-time beneficiary {e.get('beneficiary_id')} added on {acct} ({e.get('ts')})")
     return derived
+
+
+def is_curated_pattern(hit: Hit) -> bool:
+    """Recognize a curator case without removing seeded incidents or playbooks."""
+    return hit.datapack == "intel" and bool(
+        re.match(r"CONFIRMED PATTERN [A-Z0-9-]+ \(case CASE-", hit.text.strip(), re.I)
+    )
 
 
 def evaluate_payment(
@@ -290,7 +304,9 @@ def evaluate_payment(
         if not types_h:
             continue
         sig_ts = _parse_ts(meta.get("ts") or meta.get("created_at"))
-        if event_ts and sig_ts and (event_ts - sig_ts).total_seconds() > SIGNAL_TTL_HOURS * 3600:
+        if not event_ts or not sig_ts or sig_ts > event_ts:
+            continue
+        if (event_ts - sig_ts).total_seconds() > SIGNAL_TTL_HOURS * 3600:
             stale_types.update(types_h)
             continue
         for st in types_h:
@@ -406,7 +422,8 @@ def evaluate_payment(
         )
 
     # ------------------------------------------------------------ intel (confirmed patterns / playbooks)
-    entities = [e for e in (acct, event.get("device_id"), event.get("beneficiary_id"), event.get("ip")) if e]
+    # A victim's account ID in the case narrative is not attacker infrastructure.
+    entities = [e for e in (event.get("device_id"), event.get("beneficiary_id"), event.get("ip")) if e]
     patterns_seen: set[str] = set()
     known_entity_added = False
     intel_texts: list[str] = []
@@ -424,7 +441,10 @@ def evaluate_payment(
         # that merely mentions the phrase "confirmed pattern" is handled as a playbook rule.
         m_pat0 = re.match(r"confirmed pattern ([a-z0-9\-]+)", low)
         is_confirmed = bool(m_pat0)
-        matched_entities = [str(e) for e in entities if str(e).lower() in low]
+        # Match complete indicators in the curator's Entities field only.
+        indicators = low.partition("entities:")[2].split(". ", 1)[0].rstrip(".")
+        known = {item.strip() for item in indicators.split(",")}
+        matched_entities = [str(e) for e in entities if str(e).lower() in known]
         # only credit a confirmed pattern when the distinctive signals it describes are held
         if is_confirmed and not _pattern_terms_match(low, held_signals) and not matched_entities:
             continue
@@ -519,14 +539,14 @@ def evaluate_payment(
     # ------------------------------------------------------------ siloed history features (no shared memory)
     if allow_history_features and history_txns:
         dev = event.get("device_id")
-        ev_min = int(event.get("_day", 0)) * 1440 + int(event.get("_minute", 0))
+        ev_min = event_minute(event)
         micro = 0
         for t in history_txns:
             if t.get("device_id") != dev:
                 continue
             if float(t.get("amount") or 0) > 5.0:
                 continue
-            t_min = int(t.get("_day", 0)) * 1440 + int(t.get("_minute", 0))
+            t_min = event_minute(t)
             if 0 <= ev_min - t_min <= 24 * 60:
                 micro += 1
         if micro >= 2:

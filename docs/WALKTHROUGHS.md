@@ -1,5 +1,7 @@
 # Trace walkthroughs — six real decisions from the signature shift
 
+> The example IDs, scores and results refer to the December 27 recording. Verify them against a fresh run before presenting the updated build.
+
 Every number below is from the persisted demo shift **run `d46537dbd721`** (seed 4217, Raven + Meko
 arm, 996 events, 72 decisions, 9/9 attacks caught, F1 0.889, 4 false positives, 3 patterns learned).
 Open the console's **Case Room** and pick the decision id to see the same trace live; the raw run
