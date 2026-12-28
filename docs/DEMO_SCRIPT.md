@@ -1,5 +1,7 @@
 # Demo recording script (under 5 minutes) + checklist
 
+> One-page, click-by-click version for the actual recording: [RECORDING_SHEET.md](RECORDING_SHEET.md).
+
 Goal of the video: show, in one unbroken story, that **four agents share signals through Meko,
 catch takeovers together, learn a named attacker pattern, and reuse it days later — with a traced
 "why" for every decision and a measured comparison against context stuffing.**
