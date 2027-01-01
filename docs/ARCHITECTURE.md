@@ -1,8 +1,8 @@
-# Raven — Architecture
+# Raven architecture
 
 Raven is a multi-agent fraud-defense system whose only shared state layer is **Meko**. This
 document describes how a shift runs, what each agent does, exactly what is stored in the two Meko
-datapacks, how retrieval and scoring work, and how the benchmark keeps the comparison honest.
+datapacks, how retrieval and scoring work, and how the benchmark compares the three variants.
 
 ## 1. The shift at a glance
 
@@ -33,46 +33,46 @@ Key files: `backend/raven/sim.py`, `policy.py`, `engine.py`, `meko_client.py`, `
 
 | Agent (`agent_id`) | Channel | Sees | Writes to Meko | Decides |
 |---|---|---|---|---|
-| **Login agent** `raven-login` | login | password resets (all), logins from a device that is not the account's usual device or from an unusual city | `password_reset` / `password_reset_anomaly`, `new_device_login`, `unusual_login` risk signals; conversation turn per signal | — |
-| **Device agent** `raven-device` | device | device enrolments | `new_device_enrollment` and — when shared memory already has the fingerprint on another account — `shared_device` risk signals | links one fingerprint across accounts |
-| **Support agent** `raven-support` | support | SIM-swap tickets, profile changes, high-risk support tickets | `sim_swap`, `profile_change` risk signals (severity high) | — |
+| **Login agent** `raven-login` | login | password resets (all), logins from a device that is not the account's usual device or from an unusual city | `password_reset` / `password_reset_anomaly`, `new_device_login`, `unusual_login` risk signals; conversation turn per signal | n/a |
+| **Device agent** `raven-device` | device | device enrollment | `new_device_enrollment` for each enrollment and `shared_device` when a second account uses the fingerprint | links a device across accounts |
+| **Support agent** `raven-support` | support | SIM-swap tickets, profile changes, high-risk support tickets | `sim_swap`, `profile_change` risk signals (severity high) | n/a |
 | **Transaction agent** `raven-txn` | payments | payment decisions (`amount ≥ $250`, or `p2p`/`ach`/`wire`), plus new beneficiaries, plus sub-$5 card-not-present transactions on unrecognised devices | `new_beneficiary` / `shared_beneficiary`, `card_testing_micro` (burst of ≥2 micro-transactions on one device within 30 min), evidence-bundle artifacts, conversation traces | **ALLOW / STEP_UP / BLOCK** + risk score |
 | **Curator agent** `raven-curator` | learning | simulator-confirmed fraud after a block or failed step-up | `CONFIRMED PATTERN …` memories in `raven-intel` + `memory_promote` into collective knowledge; conversation traces | learns reusable attacker patterns |
-| **Archive** `raven-archive` | seed | — | uploads the 5 playbooks to the intel KB; adds and promotes the 2 prior incidents | — |
-| **Copilot** `raven-copilot` | explanation | analyst questions | `context_search` + a conversation turn per answer | — |
+| **Archive** `raven-archive` | seed | n/a | uploads the 5 playbooks to the intel KB; adds and promotes the 2 prior incidents | n/a |
+| **Copilot** `raven-copilot` | explanation | analyst questions | `context_search` + a conversation turn per answer | n/a |
 
 Every agent action is a Meko `conversation_add_message` turn in that agent's own conversation for
 the shift, carrying `input`, `output`, the reasoning, and the `plan` (the tool calls it made). All
 MCP calls carry `conversation_id`, `datapack_id` and `agent_id` so the call log, traces and usage
 are attributed correctly.
 
-In the **baseline arm** only the transaction agent runs (see §8).
+In the **baseline arm** only the transaction agent runs (see section 8).
 
 ## 3. What lives in the two datapacks
 
-### `raven-signals` — one shift's operational memory
+### `raven-signals`. Operational memory for one shift
 
 | Memory type (`metadata.type`) | Written by | Example text | Metadata |
 |---|---|---|---|
-| `risk_signal` | channel agents + transaction agent | `RISK SIGNAL [raven-support] on A-1025 · sim_swap · 2026-11-03T21:32:00Z · Support channel: SIM-swap ticket: phone ending 3440 via support — "Caller reports lost handset and requests SIM swap."` | `signal_types[]`, `account`, `device_hash`, `ip`, `beneficiary_id`, `accounts[]`, `severity`, `agent`, `ts` |
+| `risk_signal` | channel agents + transaction agent | `RISK SIGNAL [raven-support] on A-1025 · sim_swap · 2026-11-03T21:32:00Z · Support channel: SIM-swap ticket: phone ending 3440 via support. "Caller reports lost handset and requests SIM swap."` | `signal_types[]`, `account`, `device_hash`, `ip`, `beneficiary_id`, `accounts[]`, `severity`, `agent`, `ts` |
 
 Rules:
 
-- **Only risk signals and confirmed patterns are stored as memories — never raw events.** Routine
+- **Raven stores risk signals and confirmed cases as memories.** Routine
   logins and transactions never touch memory.
 - Signals are **hot for 24 h** (`policy.SIGNAL_TTL_HOURS`): `policy.evaluate_payment` ignores older
   signals for scoring (the playbook's correlation window). Confirmed patterns in intel are durable.
 - Every agent conversation (traces) and every evidence bundle artifact from the shift lives here
   too; a fresh shift starts by deleting and recreating the datapack (`reset=True`).
 
-### `raven-intel` — durable, curated collective knowledge
+### `raven-intel`. Confirmed cases and playbooks
 
-- **Knowledge base** — five playbooks seeded at setup: `01_ato_playbook.md` (rules ATO-1…4),
+- **Knowledge base** includes five playbooks seeded at setup: `01_ato_playbook.md` (rules ATO-1…4),
   `02_card_testing_playbook.md`, `03_device_farm_and_rings.md`,
   `04_support_social_engineering_playbook.md`, `05_decision_policy_and_step_up.md`.
 - **Prior incidents** (`IR-2026-0412` → `CONFIRMED PATTERN ATO-SIMSWAP`, `IR-2026-0318` →
   `CONFIRMED PATTERN CARD-TESTING`), added as memories by `raven-archive` and promoted.
-- **In-run learned patterns** — written by `raven-curator` when a case is confirmed and the pattern
+- **In-run learned patterns** are written by `raven-curator` when a case is confirmed and the pattern
   is not already present (dedupe via a `context_search` on intel). The curator classifies the case
   from the signals its decision cited:
 
@@ -90,21 +90,20 @@ Rules:
 
 ## 4. Retrieval strategy
 
-The transaction agent never stuffs context. For each payment decision it makes exactly two
-`context_search` calls:
+The transaction agent first looks up signals for the account. It then uses those signals to search for matching cases.
 
-1. **Signals search** — query built from entities only:
+1. **Signals search** uses account, device and beneficiary IDs. For example,
    `"risk signal account A-1025 device dev-c8ba9e beneficiary B-9795"`.
    On local Meko this is combined with metadata `filters` (`{"account": acct}`; device and
    beneficiary agents filter on `device_hash` / `beneficiary_id`), which returns the complete,
    exact set of memories for that entity in milliseconds and is immune to ranking noise.
-   **Meko Cloud accepts no `filters`** on `context_search` — the first filtered call raises
-   `unexpected_keyword_argument`, the client flips its `filters` capability off, and from then on
+   **Meko Cloud accepts no `filters`** on `context_search`. The first filtered call raises
+   `unexpected_keyword_argument`, the client turns its `filters` capability off, and from then on
    signals are retrieved with `memory_search(limit=400)`: `memory_search` returns the caller's
    memories **with metadata** and honours a large limit, so the policy gets the same complete,
    exact account-scoped evidence set with real Meko scores. (Verified on Cloud: identical shift
    outcomes.)
-2. **Intel search** — built **from what the signals search actually returned**:
+2. **Intel search** uses the signals from the first search. For example,
    `"confirmed pattern playbook <signal types in words> device … beneficiary …"`. For a SIM-swap
    case this is e.g. `confirmed pattern playbook sim swap password reset new device new
    beneficiary device dev-c8ba9e beneficiary B-9795`, which returns `CONFIRMED PATTERN
@@ -125,7 +124,7 @@ on both engines. `MekoClient.intel_search()` therefore uses `context_search` on 
 `knowledgebase_search` on Cloud, normalised into the same knowledge `Hit`s; the curator, copilot,
 console search and seeder all go through it.
 
-## 5. Decision policy — `raven-policy-v1`
+## 5. Decision policy | `raven-policy-v1`
 
 One rule table (`backend/raven/policy.py`), evaluated over whatever context the agent has.
 
@@ -135,19 +134,19 @@ One rule table (`backend/raven/policy.py`), evaluated over whatever context the 
 |---|---|---|
 | shared signal | `sim_swap`, `profile_change`, `password_reset_anomaly`, `new_device_enrollment`, `shared_device`, `shared_beneficiary`, `card_testing_micro` | +2 each |
 | shared signal | `new_device_login`, `unusual_login`, `password_reset`, `new_beneficiary` | +1 each |
-| shared signals | sum capped at 7 across distinct types | — |
+| shared signals | sum capped at 7 across distinct types | n/a |
 | pattern combo | `combo:ato_sequence` (support change/reset → new device → first-time beneficiary) | +3 |
 | pattern combo | `combo:device_farm` (shared device signal present) | +3 |
 | pattern combo | `combo:card_testing` (card-testing micro burst signal present) | +3 |
 | pattern combo | `combo:shared_beneficiary` (shared mule beneficiary + first-time beneficiary) | +2 |
-| intel | `intel:known_entity` — exact device, beneficiary or IP in the confirmed case’s Entities field | +3 (once) |
-| intel | `intel:pattern_match` — `CONFIRMED PATTERN` whose distinctive signal terms match signals held | +2 (max 2 patterns) |
-| intel | `intel:playbook_rule` — playbook chunk matching the signals held | +1 (once) |
-| payment (visible in both arms) | amount > 2.8× account average | +1 |
+| intel | `intel:known_entity`, exact device, beneficiary or IP in a confirmed case | +3 (once) |
+| intel | `intel:pattern_match`. `CONFIRMED PATTERN` whose distinctive signal terms match signals held | +2 (max 2 patterns) |
+| intel | `intel:playbook_rule`, playbook chunk matching the signals held | +1 (once) |
+| payment (all three variants) | amount > 2.8× account average | +1 |
 | payment | device ≠ account's usual device | +1 |
 | payment | first-time beneficiary flag on the payment | +1 |
 | payment | amount ≥ max($2,500, 4× average) | +2 |
-| own history (baseline only) | ≥2 sub-$5 card-not-present transactions on the same device in the last 24 h (from the agent's stuffed history) | +2 |
+| own history (baseline only) | ≥2 sub-$5 card-not-present transactions on the same device in the last 24 h (from the agent's transaction history) | +2 |
 
 Thresholds: **STEP_UP at ≥ 4, BLOCK at ≥ 8**. Every factor stores its detail string, the evidence
 memory ids, the source agent names and the relevance scores, so every decision is explainable and
@@ -163,15 +162,15 @@ Two correctness rules worth calling out:
 
 ### Step-up outcomes
 
-The policy brain decides the action; the **simulator's ground truth resolves what happens next**
+The policy decides the action; the **simulator's ground truth resolves what happens next**
 (and only that):
 
 | action | ground truth | outcome | accounting |
 |---|---|---|---|
 | allow | fraud | `completed` | loss = amount, false negative |
 | allow | benign | `completed` | true negative |
-| step_up | fraud | `saved_by_step_up` — attacker fails the challenge, payment stopped | funds saved, true positive |
-| step_up | benign | `completed_with_friction` — real customer passes | false positive (friction) |
+| step_up | fraud | `saved_by_step_up`, attacker fails the challenge, payment stopped | funds saved, true positive |
+| step_up | benign | `completed_with_friction`, real customer passes | false positive (friction) |
 | block | fraud | `blocked` | funds saved, true positive |
 | block | benign | `blocked` | false positive |
 
@@ -180,46 +179,43 @@ After scoring, only flagged payments with positive fraud feedback from the simul
 When a retrieved case is present, the engine also computes the policy score without curator
 cases on the same evidence. This comparison is stored in `curation_comparison` before LLM review.
 
-## 5b. Optional LLM decision brain (Claude proposes, policy is the guardrail)
+## 5b. Optional model review
 
-The benchmark and the default demo run use the deterministic policy brain above. For the
-"is it agentic?" question Raven ships an optional **LLM decision brain** (`backend/raven/llm_review.py`):
+The benchmark and demo use the fixed scoring policy. For a second opinion, the analyst
+can request a model review in Case Room. The reviewer reads the same evidence and can
+recommend a stricter action. The implementation lives in `backend/raven/llm_review.py`.
 
 ```
 payment + numbered Meko evidence + policy context
         │  provider: claude-cli (`claude -p`) · OpenAI-compatible · template
         ▼
-LLM returns one JSON object: {"action": "...", "confidence": .., "reasoning": "...", "cited": [ids]}
+LLM returns one JSON object: {"action": "...", "confidence":0.9, "reasoning": "...", "cited": [ids]}
         │  strict JSON parse & validation (markdown fences tolerated)
         ▼
 final action = stricter(llm_action, policy_action)      allow < step_up < block
         │
-        ├── "agree"           — same action
-        ├── "policy_escalated"— LLM was less strict; the policy's action stands
-        └── "llm_escalated"   — LLM is stricter; its action is taken
+        ├── "agree"         same action
+        ├── "policy_escalated"   LLM was less strict; the policy's action stands
+        └── "llm_escalated"  LLM is stricter; its action is taken
 ```
 
-- **Guardrail**: the LLM can never weaken a step-up or block that the deterministic evidence
+- **Guardrail**: the LLM cannot weaken a step-up or block that the deterministic evidence
   requires; it can escalate or explain.
 - **Where it shows up**:
-  - Case Room → any decision → **LLM decision brain** card → *Ask claude-cli to review this
+  - Case Room → any decision → **LLM decision policy** card → *Ask claude-cli to review this
     decision*: shows Claude's proposed action, confidence, reasoning, cited evidence ids, the
     guardrail outcome, latency and token usage. Reviews are **cached** on disk
     (`.raven/llm_cache.json`, keyed by exact prompt) so demo re-clicks are instant.
   - CLI: `python3 -m raven.cli llm-review --decision D-0014` (uses the latest run; `--force`
     bypasses the cache).
-  - Opt-in runs: `python3 -m raven.cli run --arm meko --mode demo --llm-decide` runs the LLM brain
+  - Opt-in runs: `python3 -m raven.cli run --arm meko --mode demo --llm-decide` runs the model review
     on suspicious decisions (score ≥ 3, up to 6 per shift by default via `llm_max_calls`), records
     each review on the decision (`decision["llm_review"]`) and uses the guardrailed action.
   - API: `POST /api/runs/{run_id}/decisions/{decision_id}/llm-review`.
-- **Example** (real call on `D-0014`, 22.1 s, 33k prompt / 378 output tokens): Claude proposed
-  `block` (confidence 0.97) — *"The account shows a complete account-takeover sequence — SIM-swap
-  ticket, password reset from a new device, new-device enrolment, and a first-time beneficiary that
-  has appeared on another account — matching the confirmed NEW-DEVICE-ATO and ATO-SIMSWAP
-  patterns…"* — guardrail: `agree`.
-- The **analyst copilot** also accepts `use_llm: true` (checkbox "Use claude-cli for the answer"):
-  Claude writes the answer strictly from the numbered Meko passages and must cite them; the
-  extractive template remains the default.
+- **Archived review**. In the signature shift the policy and Claude both chose to block
+`D-0014`. The model reported 0.97 confidence. See the [signature walkthrough](WALKTHROUGHS.md)
+for the supporting evidence.
+
 
 ## 6. Decision trace & artifacts
 
@@ -257,45 +253,35 @@ context_search(intel, "confirmed pattern <PATTERN> device … beneficiary …")
                  → curator conversation turn + "pattern" event in the console
 ```
 
-The next decision for any account that shares a signal type or an entity (device, beneficiary, IP)
-now retrieves the learned pattern from intel: `intel:known_entity` (+3) and/or
-`intel:pattern_match` (+2). Case Room shows the direct change in score and action for each retrieved case set.
-A count of promotions alone cannot establish improvement on unseen cases.
+When a later payment retrieves a confirmed case, the policy checks for matching entities
+and signal combinations. The Case Room shows the score with and without the retrieved
+curator cases. The engine holds the rest of the evidence fixed.
 
-## 8. The baseline arm (same agents, no shared memory)
+In [seed 101](WALKTHROUGHS.md#seed-101), the device, beneficiary and IP matched the
+earlier probe. `intel:known_entity` added three points once. The score crossed the block
+threshold of 8. Each seed produced one change from step-up to block. In each case the probe and the later payment belonged to the same account.
 
-`arm="baseline"` runs the same scenario and the same `evaluate_payment` rule table, but the
-transaction agent has **no Meko**:
+## 8. What the payment agent sees
 
-- no channel agents run (there is no shared memory for them to write to);
-- the briefing is **stuffed**: the full text of all five playbooks (~8.5 KB ≈ 2.1k tokens) plus the
-  account's last 40 transactions from the agent's own channel, plus the payment;
-- the only extra detector available is `history:micro_burst`, computed from its own transaction
-  history (card-testing micro-transactions are visible on the payment channel);
-- it cannot see login, device or support-channel signals, prior incidents or learned patterns, so
-  the ATO combos, intel matches and shared-entity factors never fire.
+All three variants process the same synthetic payments with the same thresholds. The
+simulator supplies confirmation after scoring. The optional model review stays off.
 
-### Stronger ablation — `baseline_raw`
+| Variant | Evidence at payment time |
+|---|---|
+| `baseline` | Playbooks, current payment and up to 40 prior transactions on the account. The transaction agent can spot a burst of small card tests. |
+| `baseline_raw` | The same briefing plus 24 hours of raw events for the account. `_raw_event_signals()` extracts risk signals from those events. |
+| `meko` | Channel agents share signals through Meko. The transaction agent retrieves account signals, playbooks and relevant cases, including matches across accounts. |
 
-To preempt the "the baseline is a strawman" critique there is a third, stronger arm:
-`arm="baseline_raw"` stuffs the full playbook **plus the account's raw login, device, support,
-beneficiary and payment events from the last 24 h** into the prompt (the "just dump every
-channel's logs in the context" architecture). `policy._raw_event_signals()` derives the same
-signal vocabulary from those raw events, so single-account signals are recoverable — but there is
-still **no cross-account memory** (shared devices, shared beneficiaries, known attacker entities),
-**no intel** and **no curator learning**. Results over the same 10 seeds are reported in
-[docs/BENCHMARK.md](BENCHMARK.md): 90/90 caught, F1 0.973, 9 false positives, **2,539 context tokens
-per decision (3.1× Raven)**, 0 patterns learned.
+In the [January 1 benchmark](BENCHMARK.md), the raw logs and Raven each stopped 90/90
+drains and flagged 32 legitimate payments. The transaction history variant stopped 20/90.
+The campaign templates repeat across seeds, so this comparison tells us little about
+new kinds of fraud.
 
-Fairness notes:
-
-- **Same policy, same thresholds, same seeds, same simulator.** Only the context differs.
-- `tokens_per_decision` estimates payment prompts only. The all-agent estimate includes
-  beneficiary and micro-transaction signal handling, other channel work and curation.
-  The estimator rounds each briefing up to one token per four characters.
-- The baseline is blind to ground truth exactly like Raven.
-- Determinism: the policy, simulator and token estimator are deterministic; the same seed gives the
-  same decisions twice (verified during development).
+The benchmark estimates one token per four characters, rounding up per briefing.
+Decision prompts averaged 2,592.5 tokens with raw logs and 848 with Raven. Counting
+channel agents and the curator brings Raven to 751,647 estimated tokens across 767
+payments, or 980 per decision. Raw logs used 2,593.6 per decision on the same pooled basis.
+The [report](BENCHMARK.md) shows both measures and the per-seed results.
 
 ## 9. Server, console and events
 
@@ -308,14 +294,14 @@ Fairness notes:
 | `GET /api/runs/{id}/stream` | SSE: snapshot first, then live `event`, `signal`, `decision`, `pattern`, `agent_action`, `run_complete`, `stream_end`; each carries a monotonic `seq` and live `agent_stat` / `meko_totals` counters |
 | `GET /api/runs` · `/api/runs/{id}` | run list / full run snapshot |
 | `POST /api/ask` | copilot (live `context_search` / `knowledgebase_search` over both datapacks + citations; optional LLM answer) |
-| `POST /api/runs/{id}/decisions/{did}/llm-review` | LLM decision brain review of one decision (Claude proposes, policy guardrail, cached) |
+| `POST /api/runs/{id}/decisions/{did}/llm-review` | LLM decision policy review of one decision (Claude proposes, policy, cached) |
 | `GET /api/meko/search` | the console's Flock Memory search (same `context_search` the agents use) |
 | `GET /api/meko/overview` | datapack metrics + memories (REST paging on local Meko, MCP on Cloud) + promoted collective knowledge |
 | `GET /api/meko/artifact?hash=` | evidence bundle content |
 | `GET/POST /api/benchmark` · `/api/benchmark/latest` · `/api/benchmark/status` | run/read the benchmark |
 
-The React console (`frontend/`) has five views — Live Operations, Case Room, Flock Memory,
-Benchmark, Ask Raven — and is served as static files from `/` by the same server.
+The same server serves the React console at `/`. Its five views cover live events,
+payment review, shared memory, benchmarks and analyst questions.
 
 ## 10. Operational details
 
@@ -336,11 +322,11 @@ Benchmark, Ask Raven — and is served as static files from `/` by the same serv
   (`knowledgebase_upload_document` → POST → poll `knowledgebase_document_status`);
   `datapack_metrics` is local-only → treated as optional. The same signature shift was run against
   Meko Cloud (YugabyteDB) with **identical detection results** (9/9 caught, F1 0.889, 4 FPs, 3
-  patterns learned, 47 signals, 20 artifacts — `backend/raven/data/demo_run_cloud.json`).
+  patterns learned, 47 signals, 20 artifacts. `backend/raven/data/demo_run_cloud.json`).
 - **Cross-tool sharing**: Meko's single MCP endpoint is not Raven-only. `scripts/cross_tool.sh`
   connects **Claude Code** to the same endpoint (`claude -p --mcp-config … --allowedTools
   mcp__meko`) and Claude Code searches `raven-intel` with `conversation_create` →
-  `datapack_search` → `context_search`, finding all five confirmed patterns — transcript in
+  `datapack_search` → `context_search`, finding all five confirmed patterns. See the transcript in
   `docs/cross_tool_demo.md`. Switching the MCP URL to Meko Cloud makes other agents read the same
   Cloud datapacks.
 - **LLM usage** (`llm.py`): `template` (default; extractive answer from evidence, no external call),

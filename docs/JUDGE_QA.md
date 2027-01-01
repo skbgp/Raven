@@ -1,113 +1,76 @@
-# Judge Q&A — the short, honest answers
+# Questions about Raven
 
-> The example IDs, scores and results refer to the December 27 recording. Verify them against a fresh run before presenting the updated build.
+## Where did memory change a decision?
 
-Prep for Demo Day / review questions. If you can say these in your own words, nothing about how
-the project was built matters more than the fact that it works and you understand it.
+Open the [seed 101 trace](WALKTHROUGHS.md#seed-101). The simulator confirmed a fraudulent
+$75.21 transfer after the attacker failed a challenge. Twenty minutes later the same account
+tried to send $106. The device, IP address and beneficiary matched the earlier case. That
+match added three points and moved the action from step-up at 7 to block at 10.
 
-## "Was this built with AI?"
+## Did learning catch any extra fraud?
 
-Say it plainly: *"Yes — I used AI coding assistance, like most solo builds this year; the design
-choices, the runs and the numbers are mine, and I can demo or explain any part of it."* There is no
-rule against AI-assisted development in ContextCon, and the product itself is deliberately
-agentic. What judges penalise is not AI assistance but unverifiable claims — so back every claim
-with a run, a test or a file.
+The [ten saved comparisons](learned-cases.json) show ten challenges that became blocks.
+The simulator assumes attackers fail every challenge. Both actions stop those transfers.
+All ten examples involve a repeat attempt on the probe account. To test the value of
+cross-account memory, I would give a second account a reused device and few local clues.
 
-## "Why is the decision brain a deterministic policy and not an LLM?"
+## How did you isolate the effect of learning?
 
-*"Fraud decisions have to be reproducible and auditable: same evidence → same score, with every
-factor and its weight recorded. The benchmark holds the decision policy constant so it measures
-the context architecture, not model noise. And the LLM is there too: `run --llm-decide` and the
-Case Room's 'review this decision' let Claude propose an action from the same Meko evidence, with
-the policy as a guardrail — the stricter action always stands."*
+Raven scores each payment again after removing the retrieved curator cases. It keeps the
+other retrieved evidence fixed. That measures the direct effect on the current score.
+A separate run with curation disabled could also change which evidence Meko returns.
 
-## "How is this more than RAG / a vector database?"
+## Could a simpler system catch the same attacks?
 
-- Two datapacks with **governance**: `raven-signals` (tactical, 24 h TTL, risk signal memories and
-  decision traces) vs `raven-intel` (durable playbooks + confirmed patterns promoted to
-  collective knowledge with `memory_promote`).
-- **Learning loop**: the curator distils confirmed cases into named `CONFIRMED PATTERN`s; later
-  decisions cite them by name and by entity (e.g. the same device fingerprint days later).
-- **Traces and artifacts**: every decision has its factors, the exact retrieval with scores, the
-  tool calls, a conversation trace and a trace. Flagged payments also have a bundle stored with `artifact_put`.
-- **Sharing across agents and tools**: Claude Code reads the same datapack over MCP
-  (`scripts/cross_tool.sh`), and Meko datapacks can be shared with teammates on Cloud.
+Yes. With 24 hours of raw account logs the policy matched Raven on this synthetic stream.
+Each stopped 90/90 final drains, flagged 70 victims early and flagged 32 legitimate payments.
+Both averaged 0.9115 fraud F1. Transaction history alone stopped 20/90 drains and flagged
+zero legitimate payments. [Compare all ten seeds](BENCHMARK.md).
 
-## "Is the benchmark fair?"
+## How much work did retrieval save?
 
-- Same simulator, same rule table, same 10 seeds; **only the context differs**.
-- The main baseline is the brief's *"same agents without shared memory"*: each channel agent sees
-  only its own channel; the payment agent gets the playbook and its own history stuffed in.
-- We also report a **stronger ablation** (`baseline_raw`) that stuffs the account's raw
-  cross-channel logs into the prompt: it reaches 90/90 too, but reads **2,539 tokens/decision
-  (3.1× Raven)** and learns 0 patterns — no cross-account memory, no intel. It is in
-  `docs/BENCHMARK.md` and the Benchmark view.
-- 812 and 2,436 are estimated decision prompt tokens. The historical report lacks complete
-  agent overhead. The raw-log baseline matched detection with fewer false positives (9 vs 34).
+Including the channel agents and curator, Raven used 751,647 estimated tokens over
+767 payments. That works out to 980 per payment, compared with 2,593.6 for raw logs,
+a 62.2% reduction. For payment prompts alone the averages were 848 and 2,592.5
+respectively. The benchmark estimates one token per four characters. It uses no paid model.
+The dashboard's 65.2% prompt reduction uses the transaction history baseline.
 
-## "Why 5.5% false positives?"
+## What happened to legitimate customers?
 
-The historical mean across shifts is 5.5%. Pooling all legitimate payments gives 34/607 (5.6%).
-In the recorded demo three legitimate payments were blocked and one passed a challenge.
-The simulator assumes attackers fail step-ups. Only confirmed fraud reaches the revised curator.
+Raven blocked 23 legitimate payments. Another nine customers passed an extra check.
+That’s 32 out of 607 legitimate payments (5.27%). An average of the ten shift rates
+gives 5.19% because each shift gets the same weight. In a pilot I would review those
+23 blocks first and check how often a challenge could safely replace a block.
 
-## "Does it really run on Meko Cloud / YugabyteDB?"
+## Who confirms fraud?
 
-*"Yes — the same signature shift on Meko Cloud gives identical detection results: 9/9 caught,
-F1 0.889, 4 false positives, 3 patterns learned, 47 signals, 20 artifacts."* Raw record:
-`backend/raven/data/demo_run_cloud.json`. Mention what Cloud forced us to handle:
-`context_search` has no metadata `filters` (signals fall back to `memory_search` with a full
-window, gated on metadata in the policy), Cloud's `context_search` drops promoted chunks (intel
-goes through `knowledgebase_search`), `metadata` is a JSON string, KB uploads use the presigned
-multipart flow, and a Cloud reset clears memories instead of re-creating datapacks (lifetime
-quota).
+The simulator returns the label after the policy acts. Only flagged payments confirmed as
+fraud reach the curator. A bank would need an independent source of case outcomes.
+Delayed confirmation could arrive too late for the second payment in the demo.
 
-## "What would you build next / where does it break?"
+## What does Meko store?
 
-- Human approval gate before promotion (today the curator auto-promotes confirmed cases);
-- real event streaming and case-management integration instead of the simulator;
-- per-end-user auth/RBAC and PII handling for regulated data;
-- learning to score signals (model-based) while keeping the policy as the guardrail;
-- a campaign whose only clue is cross-account (e.g. reused mule beneficiary) — the strong
-  baseline would miss it; Raven's shared-memory factors would catch it.
+Channel agents write risk signals to `raven-signals`. The policy considers signals from the
+past 24 hours. Playbooks, prior incidents and confirmed patterns live in `raven-intel`.
+The curator promotes confirmed cases through `memory_promote`. A separate
+[Claude Code session](cross_tool_demo.md) read the shared patterns through MCP.
 
-## "What's the LLM actually doing?"
+## What ran on Cloud?
 
-Two optional places, both behind the policy guardrail: the **decision review** (Claude proposes
-`allow / step_up / block` + confidence + reasoning + cited evidence from the same Meko briefing;
-the stricter of LLM and policy stands; cached) and the **analyst copilot** (answers only from the
-numbered Meko passages with citations; extractive template is the default). The benchmark numbers
-use no LLM.
+The [archived Cloud shift](../backend/raven/data/demo_run_cloud.json) and
+[local signature shift](../backend/raven/data/demo_run.json) each stopped nine drains and
+flagged four legitimate payments. The January benchmark used local Meko and isolated
+datapacks for every seed. The [architecture notes](ARCHITECTURE.md) cover Cloud retrieval
+and quota differences.
 
-## "How is context shared with other tools or teammates?"
+## Where does an LLM come in?
 
-One MCP endpoint, many clients. `scripts/cross_tool.sh` connects Claude Code to the same Meko
-endpoint; it used `conversation_create → datapack_search → context_search` and found all five
-confirmed patterns — transcript in `docs/cross_tool_demo.md`. On Meko Cloud, inviting a teammate
-(viewer / contributor / maintainer) is a datapack share.
+The policy challenges at 4 and blocks at 8. In the console, an optional model can review
+the evidence and suggest a stricter action. Ask Raven can also use a model to explain
+cited evidence. Neither feature participated in the benchmark.
 
-## The 60-second pitch (rehearse this)
+## How was AI used in development?
 
-> "Account takeover is a chain: a SIM-swap ticket, a password reset, a new device, a new
-> beneficiary. Each signal lands in a different agent that forgets everything. Raven gives four
-> channel agents one shared memory in Meko: every risk signal is written to one datapack and read
-> by the transaction agent before it approves a payment; every decision keeps its factors,
-> evidence and an artifact bundle; a curator turns confirmed cases into patterns promoted to a
-> second intel datapack, so the next takeover is caught at the probe transfer with a citation. I
-> measured it over 10 seeds: 90/90 takeovers caught vs 20/90 for the same agents without shared
-> memory, at two-thirds fewer estimated decision prompt tokens — and the same shift runs identically on
-> Meko Cloud."
-
-## Things to know cold (for live questions)
-
-- Policy thresholds: step-up ≥ 4, block ≥ 8; signals hot for 24 h.
-- The demo run: 72 decisions, 9/9 attacks caught, 7 early (probe), F1 0.889, 4 false positives,
-  3 patterns learned (`NEW-DEVICE-ATO`, `DEVICE-FARM-ATO`, `ATO-PROFILE-RESET`, plus prior
-  `ATO-SIMSWAP`, `CARD-TESTING` in intel).
-- Key decisions to open in the Case Room: `D-0014` (SIM-swap probe block),
-  `D-0011` (device farm, known entity from a pattern learned 50 minutes earlier),
-  `D-0057` (same device fingerprint days later, cites `DEVICE-FARM-ATO`),
-  `D-0018` (card-testing cash-out), `D-0019` (honest false positive — legit new phone).
-- Commands: `./scripts/dev.sh --rebuild` (console), `./scripts/meko.sh start` (engine),
-  `python3 -m raven.cli run --arm meko --mode demo --speed 0` (a full shift),
-  `python3 -m raven.cli bench --n 10 --strong` (benchmark), `python3 -m pytest -q` (offline tests plus a live integration test).
+I used AI assistance for code, testing and documentation. The [saved results](../backend/raven/data/benchmark_latest.json)
+include the run IDs, and the [trace excerpts](learned-cases.json) show the scores and earlier cases
+behind every action change.

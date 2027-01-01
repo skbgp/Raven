@@ -1,72 +1,73 @@
-# Raven — the flock remembers
+# Raven
 
-**Collective memory for fraud defense, built on [Meko](https://mekodata.ai).**
-Submission for **ContextCon 2026 — Theme 03 · Agentic Fraud Detection: Remember the Attacker.**
+Submission for **ContextCon 2026, Theme 03 · Agentic Fraud Detection: Remember the Attacker.**
 
 [![Meko context](https://raw.githubusercontent.com/yugabyte/meko/main/assets/badges/meko-context-dark.svg)](https://mekodata.ai)
 
-Most fraud agents start every session from zero. One agent sees a SIM-swap ticket, another sees a
-password reset, another sees a new-device enrolment, another sees a first-time beneficiary — and
-none of them see each other. Raven is a team of channel agents that **share every risk signal
-through Meko**, fuse the signals into a single payment decision with a full trace, and **learn**:
-confirmed cases are distilled into attacker patterns and promoted to a second, curated intel
-datapack so later decisions can reuse evidence from confirmed cases.
+In one simulated takeover, someone adds a beneficiary and tries to send $75.21 from a new device. Raven asks for extra
+verification. The challenge fails, and the simulator confirms the transfer was fraudulent.
+Twenty minutes later, the same device tries to send $106 to the same beneficiary.
+This time Raven blocks the transfer. You can [check both decisions](docs/WALKTHROUGHS.md#seed-101)
+and see exactly where the extra three risk points came from.
 
-Everything is runnable end-to-end in this repo: a synthetic bank event stream (~1,000 events, 10
-days, 24 accounts, 8 planted takeover campaigns), the agent team, two live Meko datapacks, a web
-console, an analyst copilot, and a reproducible benchmark against the same agents running without
-shared memory.
+Raven simulates a bank shift. Login, device, support and transaction agents share
+signals through [Meko](https://mekodata.ai). When the simulator confirms fraud, a curator
+saves the case for later payments. The console shows the evidence behind each decision.
+
+## Benchmark
+
+On January 1, 2027, Raven replayed ten simulated shifts with three sources of evidence.
+Each variant scored the same 767 payments, including 607 legitimate ones.
+
+| Metric | Transaction history | Raw account logs | Raven + Meko |
+|---|---:|---:|---:|
+| Final drains stopped | 20/90 | 90/90 | 90/90 |
+| Victims flagged before the drain | 0/90 | 70/90 | 70/90 |
+| Legitimate payments flagged | 0/607 | 32/607 | 32/607 |
+| Mean fraud F1 | 0.2222 | 0.9115 | 0.9115 |
+| Estimated tokens per decision prompt | 2,436 | 2,592.5 | 848 |
+| Estimated tokens per payment across all agents | 2,437.8 | 2,593.6 | 980 |
+
+Giving the payment agent the account's last 24 hours of raw logs was enough to match
+Raven's detection results. Raven used **62.2% fewer estimated tokens across all agents**
+than the raw log variant. The benchmark estimates tokens from text length. A fixed policy
+scores every payment without calling a language model.
+
+Across ten shifts, the curator saved 30 cases. To see which ones mattered, Raven scored each
+payment again with the learned cases removed. All other evidence stayed fixed.
+Including the cases changed [ten decisions](docs/learned-cases.json) from a challenge to
+an immediate block. The simulator assumes attackers fail challenges, so either action
+stopped the payment.
+
+[Full results and method](docs/BENCHMARK.md) · [Raw results](backend/raven/data/benchmark_latest.json) · [Demo script](docs/DEMO_SCRIPT.md)
+
+[See the seed 101 score comparison](docs/screenshots/seed101.jpg) · [Open the benchmark screenshot](docs/screenshots/benchmark.jpg)
 
 ## The console
 
-A quiet, paper-and-ink operations console — serif headings, ink accents, no neon.
+The console images below show the archived signature shift (seed 4217). For the $106 example, [load seed 101](docs/DEMO_SCRIPT.md).
 
 | | |
 |---|---|
-| ![Live Operations](docs/screenshots/live-operations.jpg) **Live Operations** — the shift streams in: events, channel agents at work, shared signals, decision cards and learned patterns. | ![Case Room](docs/screenshots/case-room-trace.jpg) **Case Room** — every decision with its weighted factors, retrieved evidence and tool calls. Flagged payments also have evidence bundles. |
-| ![LLM review](docs/screenshots/case-room-llm-review.jpg) **LLM decision brain** — Claude proposes an action from the same evidence; the deterministic policy is the guardrail. | ![Flock Memory](docs/screenshots/flock-memory.jpg) **Flock Memory** — live `context_search` across both datapacks, with relevance scores and datapack metrics. |
-| ![Benchmark](docs/screenshots/benchmark.jpg) **Benchmark** — 10 seeds, Raven vs the context-stuffing baseline, plus the stronger raw-log ablation. | ![Ask Raven](docs/screenshots/ask-raven.jpg) **Ask Raven** — analyst copilot answers grounded in Meko evidence with citations. |
-
+| ![Live Operations](docs/screenshots/live-operations.jpg) **Live Operations** shows incoming events and payment decisions. | ![Case Room](docs/screenshots/case-room-trace.jpg) **Case Room** lists the rules and evidence behind a payment. |
+| ![Model review](docs/screenshots/case-room-llm-review.jpg) **Model review** shows a second opinion on the payment. | ![Flock Memory](docs/screenshots/flock-memory.jpg) **Flock Memory** shows live `context_search` across both datapacks, with relevance scores and datapack metrics. |
 
 ---
 
-## What's in the box
+## Inside a shift
 
 | | |
 |---|---|
-| **A Raven shift** | 4 channel agents (login · device · support · transaction) + a curator, working one synthetic bank shift together on Meko. 996 events, 72 payment decisions, 9 planted takeovers per shift. |
-| **Shared memory** | `raven-signals` — raw risk signals, conversation traces and evidence artifacts, one datapack per shift. |
-| **Shared knowledge** | `raven-intel` — fraud playbooks in the knowledge base, prior incidents, and **confirmed patterns promoted to collective knowledge** by the curator. |
+| **Signature shift** | The console defaults to seed 4217 with 996 events, 72 payments and nine victims. The benchmark uses seeds 101 through 110. |
+| **Shared memory** | Agents write risk signals, decision traces and evidence bundles to `raven-signals`. |
+| **Shared knowledge** | The curator adds confirmed cases to `raven-intel` alongside the playbooks and prior incidents. |
 | **Explainability** | Every block, step-up and allow records its factors (with weights), the exact Meko retrieval with relevance scores, the tool calls, a Meko conversation trace and, for flagged payments, an evidence-bundle artifact. |
 | **Analyst copilot** | "Why was A-1025's transfer blocked?" → answer grounded in a live `context_search` across both datapacks, with citations (extractive by default, optional Claude / OpenAI-compatible LLM). |
 | **Web console** | Live Operations (streaming run), Case Room (decision traces), Flock Memory (datapack explorer + live Meko search), Benchmark, Ask Raven. |
-| **Benchmark** | Same simulator, same policy, same 10 seeds; baseline stuffs the playbook + own history into every prompt, Raven uses Meko. Includes a stronger raw-log-stuffing ablation. |
-| **Agentic brain** | Decision policy `raven-policy-v1` is deterministic and auditable (benchmark brain). An **optional LLM brain** lets Claude (or any OpenAI-compatible model) propose action + rationale from the same Meko evidence, with the policy as a **guardrail** — on-demand in the Case Room, via CLI, or with `run --llm-decide`. |
-| **Cross-tool** | Any MCP client can read the same datapack: `scripts/cross_tool.sh` connects **Claude Code** to Meko's endpoint and it queries `raven-intel` with Meko's tools (transcript in [docs/cross_tool_demo.md](docs/cross_tool_demo.md)). |
-| **Meko Cloud verified** | The same signature shift run against **Meko Cloud (YugabyteDB)** gives identical detection results: 9/9 caught, F1 0.889, 4 FPs, 3 patterns learned, 47 signals, 20 artifacts (`backend/raven/data/demo_run_cloud.json`). |
-
-### Recorded benchmark · 27 December 2026
-
-This snapshot predates the latest changes to scoring, confirmation and agent accounting.
-The [report](docs/BENCHMARK.md) covers 10 synthetic shifts and 767 payment decisions per variant.
-
-| Metric | Siloed history | Raw account logs | Raven + Meko |
-|---|---:|---:|---:|
-| Final drain payments stopped | 20/90 | 90/90 | 90/90 |
-| Victims flagged before the drain | 0/90 | 70/90 | 70/90 |
-| Simulated fraud value stopped | 36.8% | 100% | 100% |
-| Mean fraud F1 | 0.222 | 0.973 | 0.906 |
-| False positives out of 607 legitimate payments | 0 | 9 | 34 |
-| Estimated tokens per decision prompt | 2,436 | 2,539 | 812 |
-| Pattern promotions across shifts | 0 | 0 | 30 |
-
-In that recording the raw-log variant matched Raven's detection rate with fewer false positives.
-After fixing the midnight window, an offline replay of the raw-log variant on those seeds
-stopped 90 drains and flagged 32 legitimate payments. Rerun all variants together for a current comparison.
-Raven's estimated decision prompts were 66.7% smaller than the siloed baseline's.
-No model was billed for benchmark scoring. The original logs omit some agent overhead.
-New runs report all-agent estimates separately and show whether removing learned cases
-from the retrieved evidence changes the policy decision.
+| **Benchmark** | Compare all three variants on the same seeds. [View the per-seed results](docs/BENCHMARK.md). |
+| **Optional model review** | Claude can recommend a stricter action. The benchmark uses the fixed policy alone. |
+| **Cross-tool** | [Claude Code queried the same cases](docs/cross_tool_demo.md) over MCP. Reproduce it with `scripts/cross_tool.sh`. |
+| **Cloud recording** | The [Cloud signature shift](backend/raven/data/demo_run_cloud.json) stopped all nine drains and flagged four legitimate payments. The ten-seed benchmark ran locally. |
 
 ---
 
@@ -142,10 +143,10 @@ Open **http://127.0.0.1:8080**. The first screen is **Live Operations**; click
 
 ### Run against Meko Cloud instead (verified)
 
-Raven speaks the same MCP tool surface on [Meko Cloud](https://cloud.mekodata.ai) (which runs on
-YugabyteDB). The same signature shift was run against Cloud with identical detection results
-(9/9 caught, F1 0.889, 4 false positives, 3 patterns learned, 47 signals, 20 artifacts — see
-`backend/raven/data/demo_run_cloud.json` and [docs/BENCHMARK.md](docs/BENCHMARK.md)).
+Raven uses the same MCP tools on [Meko Cloud](https://cloud.mekodata.ai) (which runs on
+YugabyteDB). The archived Cloud signature shift matched the local signature run
+(9/9 caught, F1 0.889, 4 false positives, 3 patterns learned, 47 signals, 20 artifacts. See
+`backend/raven/data/demo_run_cloud.json` and [the local recording](backend/raven/data/demo_run.json)).
 
 ```bash
 cp .env.example .env
@@ -171,6 +172,8 @@ local open-source engine (unlimited). One demo shift + copilot fit comfortably i
 
 ### CLI
 
+The benchmark command replaces the saved report in the console. Run `python3 scripts/gen_benchmark_doc.py` from the repo root to refresh the Markdown tables.
+
 ```bash
 cd backend
 python3 -m raven.cli status                       # Meko connection + workspace
@@ -178,9 +181,9 @@ python3 -m raven.cli seed --reset                 # (re)create raven-signals / r
 python3 -m raven.cli run --arm meko               # one shift, prints metrics  (--arm baseline for the siloed arm)
 python3 -m raven.cli run --arm meko --mode demo --speed 0    # persisted demo run (auto-loaded by the console)
 python3 -m raven.cli ask "Why was A-1025's transfer blocked?"
-python3 -m raven.cli llm-review --decision D-0014 # LLM brain review (Claude) + policy guardrail, cached
-python3 -m raven.cli run --arm meko --mode demo --llm-decide   # opt-in LLM brain on suspicious decisions
-python3 -m raven.cli bench --n 10 --strong        # two-arm benchmark + raw-log ablation (≈7 min)
+python3 -m raven.cli llm-review --decision D-0014 # model review (Claude) + policy guardrail, cached
+python3 -m raven.cli run --arm meko --mode demo --llm-decide   # opt-in LLM review on suspicious decisions
+python3 -m raven.cli bench --n 10 --strong        # three variants on the same seeds (≈7 min)
 cd .. && ./scripts/bench.sh --n 10 --strong       # same, against throw-away raven-bench-* datapacks
 ./scripts/cross_tool.sh                           # Claude Code queries raven-intel over Meko MCP (~2 min)
 (cd backend && python3 -m pytest -q)                 # unit + live-Meko integration tests
@@ -193,9 +196,9 @@ cd .. && ./scripts/bench.sh --n 10 --strong       # same, against throw-away rav
 | View | What it is for |
 |---|---|
 | **Live Operations** | Start / replay a signature shift (Raven + Meko, or the siloed baseline). Streams every event, agent action, shared signal, decision card and learned pattern over SSE. The agent floor shows each agent's counters and last action; the Meko panel counts tool calls, traces, artifacts and Meko's own token-savings estimate. |
-| **Case Room** | All 72 decisions with filters (blocked, step-up, allowed, missed fraud, false positives). Selecting one opens the full "why": weighted factors, the exact Meko evidence with scores and source agents, the Meko tool calls, conversation trace id, the evidence-bundle artifact — and an **Ask Claude to review this decision** button (LLM brain vs policy guardrail, cached). |
+| **Case Room** | Select a payment to inspect its score, evidence and tool calls. If Raven retrieved a learned case, compare the action with and without that evidence. |
 | **Flock Memory** | Live Meko explorer: `context_search` across both datapacks with relevance scores and Meko's token-savings estimate, datapack metrics (context size, efficiency, relevance), every stored memory and promoted collective-knowledge pattern, and the artifacts stored per run. |
-| **Benchmark** | The 10-seed two-arm results, per-seed table, methodology — and a button to re-run it. |
+| **Benchmark** | Compare all three variants on the same seeds. [View the per-seed results](docs/BENCHMARK.md). |
 | **Ask Raven** | Analyst copilot. Every answer comes from a live Meko search and carries citations you can expand. |
 
 ---
@@ -210,10 +213,10 @@ cd .. && ./scripts/bench.sh --n 10 --strong       # same, against throw-away rav
 | **Learning & promotion** | The curator writes `CONFIRMED PATTERN …` memories into `raven-intel` and calls `memory_promote`, which moves them into the datapack's collective knowledge as a searchable KB chunk. Two prior incidents (`IR-2026-0412`, `IR-2026-0318`) are seeded the same way. |
 | **Decision traces** | Every agent action appends a `conversation_add_message` turn to its own Meko conversation, with `input`, `output`, the reasoning, and the `plan` (the tool calls it made). The console reconstructs the trace from those turns + tool-call records. |
 | **Artifacts** | Every block or step-up stores an evidence bundle JSON (`evidence_D-xxxx_ACCOUNT.json`) with the payment, factors, and the top evidence (ids, scores, texts) via `artifact_put`; retrievable by hash in the console and via `artifact_get`. |
-| **Token savings** | `context_search` replies carry Meko's `token_savings`; the console sums them per run and per decision. The benchmark separately estimates briefing sizes at four characters per token. |
-| **Separate datapacks** | Raw signals (`raven-signals`) and confirmed patterns + playbooks (`raven-intel`) live in separate datapacks with separate lifecycles and writer agents — per the challenge brief. |
+| **Token estimates** | `context_search` replies carry Meko's `token_savings`; the console sums them per run and per decision. The benchmark separately estimates briefing sizes at four characters per token. |
+| **Separate datapacks** | Channel agents write to `raven-signals`. The curator promotes confirmed cases to `raven-intel`. |
 | **Explainability** | The copilot runs `context_search` / `knowledgebase_search` on both datapacks for any question and returns citations (extractive by default; Claude or OpenAI-compatible LLM on request); the same evidence backs the Case Room trace. |
-| **Agentic LLM brain (optional)** | `llm_review.py`: Claude (via `claude -p` or an OpenAI-compatible API) proposes `allow / step_up / block` + confidence + reasoning + cited evidence from the same Meko briefing; the deterministic policy is the **guardrail** (stricter action stands). Surfaced in the Case Room ("Ask Claude to review"), CLI `llm-review`, and opt-in `run --llm-decide`. |
+| **Optional review** | `llm_review.py`: Claude (via `claude -p` or an OpenAI-compatible API) proposes `allow / step_up / block` + confidence + reasoning + cited evidence from the same Meko briefing; the deterministic policy is the **guardrail** (stricter action stands). Surfaced in the Case Room ("Ask Claude to review"), CLI `llm-review`, and opt-in `run --llm-decide`. |
 
 ### Meko tools used
 
@@ -232,13 +235,13 @@ Meko. (Run records in `.raven/runs/*.json` are the console's own replay log, not
 
 | Brief objective | How Raven meets it |
 |---|---|
-| **Share signals** — several detection agents write to and read from shared memory | Login, device, support and transaction agents each `memory_add` risk signals to `raven-signals` and read shared memory before acting. See `backend/raven/engine.py` (`_handle_*`). |
-| **Connect the dots** — spot a takeover across signals before it completes | Fusion happens at payment time: the transaction agent scores signals across channels + pattern combos. 7 of 9 victims are flagged at the attacker's **probe** transfer (one step before the drain); 9/9 drains are stopped. |
-| **Remember past attacks** — reuse known attacker patterns | Prior incidents in intel, plus the curator's in-run `CONFIRMED PATTERN`s (NEW-DEVICE-ATO, DEVICE-FARM-ATO, ATO-PROFILE-RESET). Repeat campaigns cite them by name (rerank score 1.0) and by known entity (`dev-ab3250` re-used days later → blocked at probe in `D-0057`). |
-| **Explain every decision** — every block, step-up or allow explained through traces | Every Meko decision has a conversation trace and factors. Blocks and step-ups also have evidence bundles. See [docs/WALKTHROUGHS.md](docs/WALKTHROUGHS.md). |
+| **Share signals** | Login, device, support and transaction agents read and write signals in `raven-signals`. See [engine.py](backend/raven/engine.py). |
+| **Connect the dots** | Raven flagged 70 of 90 victims before the final drain. It stopped all 90 final drains across ten shifts. |
+| **Remember past attacks** | In seed 101, the pattern from `D-0009` adds three points to `D-0010` and changes the action to block. [Inspect the trace](docs/WALKTHROUGHS.md#seed-101). |
+| **Explain every decision** | The [walkthroughs](docs/WALKTHROUGHS.md) show how to check a score against the evidence Raven retrieved. |
 | **Expected outcome: synthetic stream ≤ ~2,000 events with planted takeovers** | 996–1,038 events per seed, 8 campaigns / 9 victims, 10 days, 24 accounts (`backend/raven/sim.py`). |
 | **Expected outcome: detection results (caught, false positives, steps early)** | Per-run and benchmark metrics: attacks caught before drain, early detections, mean steps early, precision/recall/F1, false-positive rate, fraud $ saved (`backend/raven/benchmark.py`, Benchmark view). |
-| **Expected outcome: trace walkthroughs for ≥ 3 decisions** | Six walkthroughs in [docs/WALKTHROUGHS.md](docs/WALKTHROUGHS.md). |
+| **Expected outcome: trace walkthroughs for ≥ 3 decisions** | A benchmark case and six signature examples in [docs/WALKTHROUGHS.md](docs/WALKTHROUGHS.md). |
 | **Encouraged: comparison without shared memory** | The `baseline` arm runs the same policy without Meko; 10-seed benchmark in [docs/BENCHMARK.md](docs/BENCHMARK.md). |
 
 ---
@@ -251,22 +254,22 @@ Raven/
 │   ├── raven/
 │   │   ├── sim.py            # synthetic bank world + planted takeover campaigns (deterministic)
 │   │   ├── policy.py         # raven-policy-v1: weights, thresholds, combos, raw-log ablation
-│   │   ├── engine.py         # agents, shift loop, Meko calls, curator, LLM brain hook, metrics, SSE
+│   │   ├── engine.py         # agents, shift loop, Meko calls, curator, LLM review hook, metrics, SSE
 │   │   ├── meko_client.py    # MCP Streamable-HTTP client (local + Cloud shapes, KB upload, artifacts)
 │   │   ├── meko_setup.py     # two-datapack workspace bootstrap, intel seeding, Cloud-safe reset
 │   │   ├── copilot.py        # analyst Q&A grounded in Meko evidence
 │   │   ├── llm.py            # optional providers: template · claude-cli · OpenAI-compatible
-│   │   ├── llm_review.py     # LLM decision brain: Claude proposes, policy is the guardrail (+cache)
-│   │   ├── benchmark.py      # two-arm benchmark + stronger raw-log ablation + aggregation
+│   │   ├── llm_review.py     # Model review: Claude proposes, policy is the guardrail (+cache)
+│   │   ├── benchmark.py      # runs and compares all three variants
 │   │   ├── server.py         # Starlette API + SSE + static console
 │   │   ├── cli.py            # run · bench · ask · llm-review · seed · serve · status
 │   │   └── data/             # playbooks, prior incidents, benchmark_latest.json, demo runs (local+cloud)
 │   └── tests/                # pytest: sim, policy, client, benchmark, llm review, live Meko
 ├── frontend/                 # React + TypeScript + Tailwind console (Vite)
 ├── docs/
-│   ├── ARCHITECTURE.md       # design, data model, retrieval, LLM brain, fairness of the benchmark
-│   ├── BENCHMARK.md          # results, per-seed table, strong-baseline ablation, methodology, limits
-│   ├── WALKTHROUGHS.md       # six real decision traces from the demo shift
+│   ├── ARCHITECTURE.md       # design, data model, retrieval, LLM review, fairness of the benchmark
+│   ├── BENCHMARK.md          # results, per-seed table, raw account logs, methodology, limits
+│   ├── WALKTHROUGHS.md       # seed 101 and six archived traces
 │   ├── cross_tool_demo.md    # Claude Code reading raven-intel over Meko MCP (transcript)
 │   ├── DEMO_SCRIPT.md        # < 5 minute video script + recording checklist
 │   └── SUBMISSION.md         # copy/paste form fields + judging-criteria map
@@ -290,26 +293,25 @@ A production integration would need independently verified feedback. The curator
 cases into predefined pattern families and records new entities. The Case Room compares
 policy scores with and without retrieved curator cases, holding other evidence fixed.
 
-## Honest notes & limitations
+## Limits of the simulation
 
-- **The event stream is synthetic** (by the brief). The fraud scenarios are modelled on real
+- **Synthetic events**. The fraud scenarios are modelled on real
   account-takeover playbooks (SIM swap, device farm, support vishing, card testing) and surrounded
   by benign look-alikes (legit new phones, password resets, rent transfers, travel, big purchases).
-- **Decision brain**: the default is the deterministic policy (`raven-policy-v1`), so the benchmark
-  is reproducible and every factor is auditable. An **optional LLM brain** (`llm_review.py` /
+- **Decision policy**. Raven records the rules and weights behind every score. An **optional LLM review** (`llm_review.py` /
   `run --llm-decide` / Case Room button) lets Claude propose action + reasoning from the same Meko
   evidence while the policy stays the guardrail (the stricter action stands). The copilot can also
-  answer with Claude on request. The benchmark numbers use the policy brain (no LLM in scoring).
-- **Step-up outcomes are assumed**: in the simulator an attacker fails the challenge and a real
-  customer passes. That is what makes a step-up a fraud stop for attacks and friction for benign
-  payments (counted as a false positive).
-- The recorded shift contains three legitimate payments blocked and one legitimate step-up.
-  Across ten seeds the mean false-positive rate was 5.5%, and the pooled rate was 34/607 (5.6%).
-- The UI, CLI and script use fresh benchmark datapacks per seed. Use local Meko for the
+  answer with Claude on request. The fixed policy handles benchmark scoring.
+- **Verification challenges**. The simulator assumes an attacker fails and a legitimate
+  customer passes. Every challenge on a legitimate payment counts as a false positive.
+- Across all ten shifts, Raven blocked 23 legitimate payments and challenged nine more.
+  That comes to 32/607 (5.27%) overall. The average of the ten shift rates was 5.19%.
+
+- The UI, CLI and script use isolated benchmark datapacks per seed. Use local Meko for the
   benchmark because creating two datapacks per seed can exhaust Cloud quota. A failed shift
   leaves the last published benchmark intact.
-- **Meko Cloud vs local**: developed and benchmarked on the open-source local Meko
-  (`1.20261215.0`); the same signature shift was **verified on Meko Cloud (YugabyteDB)** with
+- **Cloud and local runs**: developed and benchmarked on the open-source local Meko
+  (`1.20261215.0`); the archived signature shift was **verified on Meko Cloud (YugabyteDB)** with
   identical detection results (`backend/raven/data/demo_run_cloud.json`). The 10-seed benchmark
   itself ran locally for speed and because Cloud's free-tier quotas are one-time. Cloud-specific
   behaviors handled: no metadata `filters` (memory_search window fallback), `context_search` not
@@ -320,4 +322,4 @@ policy scores with and without retrieved curator cases, holding other evidence f
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Meko itself is Apache-2.0 by Yugabyte.
+MIT. See [LICENSE](LICENSE). Meko itself is Apache-2.0 by Yugabyte.

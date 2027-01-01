@@ -1,0 +1,482 @@
+[
+  {
+    "seed": 101,
+    "run_id": "f4421b06ced2",
+    "account": "A-1041",
+    "probe": {
+      "decision_id": "D-0009",
+      "ts": "2026-11-03T14:25:00Z",
+      "amount": 75.21,
+      "stage": "probe",
+      "score": 7,
+      "action": "step_up",
+      "outcome": "saved_by_step_up"
+    },
+    "pattern": "NEW-DEVICE-ATO",
+    "case_id": "CASE-f4421b06ced2-D-0009",
+    "drain": {
+      "decision_id": "D-0010",
+      "ts": "2026-11-03T14:45:00Z",
+      "amount": 106.0,
+      "stage": "drain",
+      "score": 10,
+      "action": "block",
+      "outcome": "blocked"
+    },
+    "comparison": {
+      "without_score": 7,
+      "without_action": "step_up",
+      "with_score": 10,
+      "with_action": "block"
+    },
+    "citation": "CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-f4421b06ced2-D-0009, 2026-11-03T14:25:00Z): New-device account takeover: an unrecognised device is enrolled and used to log in, a first-time beneficiary is added, and a transfer follows within the same session. Confirmed on account A-1041 after a step_up of $75.21 (score 7). ",
+    "factor": {
+      "name": "intel:known_entity",
+      "label": "Known attacker entity in confirmed pattern",
+      "weight": 3,
+      "detail": "Entity dev-99647b, B-9643, 203.0.113.102 appears in a confirmed pattern (\"CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-f4421b06ced2-D-0009, 2026-11-03T14:25:00Z): New-device account takeover: an \")",
+      "source": "intel",
+      "evidence_ids": [
+        "70ae5bec-dc1b-48b4-873a-5a444e4c4902"
+      ],
+      "evidence_agents": [
+        "raven-intel"
+      ],
+      "evidence_scores": [
+        1.0
+      ]
+    }
+  },
+  {
+    "seed": 102,
+    "run_id": "edb718a4a9ca",
+    "account": "A-1037",
+    "probe": {
+      "decision_id": "D-0010",
+      "ts": "2026-11-03T14:37:00Z",
+      "amount": 53.96,
+      "stage": "probe",
+      "score": 7,
+      "action": "step_up",
+      "outcome": "saved_by_step_up"
+    },
+    "pattern": "NEW-DEVICE-ATO",
+    "case_id": "CASE-edb718a4a9ca-D-0010",
+    "drain": {
+      "decision_id": "D-0011",
+      "ts": "2026-11-03T14:42:00Z",
+      "amount": 240.53,
+      "stage": "drain",
+      "score": 10,
+      "action": "block",
+      "outcome": "blocked"
+    },
+    "comparison": {
+      "without_score": 7,
+      "without_action": "step_up",
+      "with_score": 10,
+      "with_action": "block"
+    },
+    "citation": "CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-edb718a4a9ca-D-0010, 2026-11-03T14:37:00Z): New-device account takeover: an unrecognised device is enrolled and used to log in, a first-time beneficiary is added, and a transfer follows within the same session. Confirmed on account A-1037 after a step_up of $53.96 (score 7). ",
+    "factor": {
+      "name": "intel:known_entity",
+      "label": "Known attacker entity in confirmed pattern",
+      "weight": 3,
+      "detail": "Entity dev-5933ad, B-9824, 203.0.113.43 appears in a confirmed pattern (\"CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-edb718a4a9ca-D-0010, 2026-11-03T14:37:00Z): New-device account takeover: an \")",
+      "source": "intel",
+      "evidence_ids": [
+        "6846b764-c512-4f07-a169-96f05d6a5e7f"
+      ],
+      "evidence_agents": [
+        "raven-intel"
+      ],
+      "evidence_scores": [
+        1.0
+      ]
+    }
+  },
+  {
+    "seed": 103,
+    "run_id": "cda1664c6ed3",
+    "account": "A-1020",
+    "probe": {
+      "decision_id": "D-0008",
+      "ts": "2026-11-03T14:28:00Z",
+      "amount": 70.62,
+      "stage": "probe",
+      "score": 7,
+      "action": "step_up",
+      "outcome": "saved_by_step_up"
+    },
+    "pattern": "NEW-DEVICE-ATO",
+    "case_id": "CASE-cda1664c6ed3-D-0008",
+    "drain": {
+      "decision_id": "D-0009",
+      "ts": "2026-11-03T14:40:00Z",
+      "amount": 148.54,
+      "stage": "drain",
+      "score": 10,
+      "action": "block",
+      "outcome": "blocked"
+    },
+    "comparison": {
+      "without_score": 7,
+      "without_action": "step_up",
+      "with_score": 10,
+      "with_action": "block"
+    },
+    "citation": "CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-cda1664c6ed3-D-0008, 2026-11-03T14:28:00Z): New-device account takeover: an unrecognised device is enrolled and used to log in, a first-time beneficiary is added, and a transfer follows within the same session. Confirmed on account A-1020 after a step_up of $70.62 (score 7). ",
+    "factor": {
+      "name": "intel:known_entity",
+      "label": "Known attacker entity in confirmed pattern",
+      "weight": 3,
+      "detail": "Entity dev-0268cd, B-9059, 203.0.113.195 appears in a confirmed pattern (\"CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-cda1664c6ed3-D-0008, 2026-11-03T14:28:00Z): New-device account takeover: an \")",
+      "source": "intel",
+      "evidence_ids": [
+        "eb8ee064-bad8-48e5-afb0-0ffc2214ad73"
+      ],
+      "evidence_agents": [
+        "raven-intel"
+      ],
+      "evidence_scores": [
+        1.0
+      ]
+    }
+  },
+  {
+    "seed": 104,
+    "run_id": "9701286e998f",
+    "account": "A-1004",
+    "probe": {
+      "decision_id": "D-0011",
+      "ts": "2026-11-03T14:24:00Z",
+      "amount": 69.93,
+      "stage": "probe",
+      "score": 7,
+      "action": "step_up",
+      "outcome": "saved_by_step_up"
+    },
+    "pattern": "NEW-DEVICE-ATO",
+    "case_id": "CASE-9701286e998f-D-0011",
+    "drain": {
+      "decision_id": "D-0012",
+      "ts": "2026-11-03T14:44:00Z",
+      "amount": 93.91,
+      "stage": "drain",
+      "score": 10,
+      "action": "block",
+      "outcome": "blocked"
+    },
+    "comparison": {
+      "without_score": 7,
+      "without_action": "step_up",
+      "with_score": 10,
+      "with_action": "block"
+    },
+    "citation": "CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-9701286e998f-D-0011, 2026-11-03T14:24:00Z): New-device account takeover: an unrecognised device is enrolled and used to log in, a first-time beneficiary is added, and a transfer follows within the same session. Confirmed on account A-1004 after a step_up of $69.93 (score 7). ",
+    "factor": {
+      "name": "intel:known_entity",
+      "label": "Known attacker entity in confirmed pattern",
+      "weight": 3,
+      "detail": "Entity dev-e1ebaf, B-9177, 203.0.113.121 appears in a confirmed pattern (\"CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-9701286e998f-D-0011, 2026-11-03T14:24:00Z): New-device account takeover: an \")",
+      "source": "intel",
+      "evidence_ids": [
+        "9703ee4d-53c8-4037-b415-50cda42b2af9"
+      ],
+      "evidence_agents": [
+        "raven-intel"
+      ],
+      "evidence_scores": [
+        1.0
+      ]
+    }
+  },
+  {
+    "seed": 105,
+    "run_id": "a780d0b52ac8",
+    "account": "A-1038",
+    "probe": {
+      "decision_id": "D-0012",
+      "ts": "2026-11-03T14:31:00Z",
+      "amount": 67.31,
+      "stage": "probe",
+      "score": 7,
+      "action": "step_up",
+      "outcome": "saved_by_step_up"
+    },
+    "pattern": "NEW-DEVICE-ATO",
+    "case_id": "CASE-a780d0b52ac8-D-0012",
+    "drain": {
+      "decision_id": "D-0013",
+      "ts": "2026-11-03T14:53:00Z",
+      "amount": 189.28,
+      "stage": "drain",
+      "score": 10,
+      "action": "block",
+      "outcome": "blocked"
+    },
+    "comparison": {
+      "without_score": 7,
+      "without_action": "step_up",
+      "with_score": 10,
+      "with_action": "block"
+    },
+    "citation": "CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-a780d0b52ac8-D-0012, 2026-11-03T14:31:00Z): New-device account takeover: an unrecognised device is enrolled and used to log in, a first-time beneficiary is added, and a transfer follows within the same session. Confirmed on account A-1038 after a step_up of $67.31 (score 7). ",
+    "factor": {
+      "name": "intel:known_entity",
+      "label": "Known attacker entity in confirmed pattern",
+      "weight": 3,
+      "detail": "Entity dev-4582db, B-9370, 203.0.113.141 appears in a confirmed pattern (\"CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-a780d0b52ac8-D-0012, 2026-11-03T14:31:00Z): New-device account takeover: an \")",
+      "source": "intel",
+      "evidence_ids": [
+        "f383897d-bed4-4b91-bf2f-422a15ccd124"
+      ],
+      "evidence_agents": [
+        "raven-intel"
+      ],
+      "evidence_scores": [
+        1.0
+      ]
+    }
+  },
+  {
+    "seed": 106,
+    "run_id": "6c5b88853d81",
+    "account": "A-1036",
+    "probe": {
+      "decision_id": "D-0012",
+      "ts": "2026-11-03T14:22:00Z",
+      "amount": 75.57,
+      "stage": "probe",
+      "score": 7,
+      "action": "step_up",
+      "outcome": "saved_by_step_up"
+    },
+    "pattern": "NEW-DEVICE-ATO",
+    "case_id": "CASE-6c5b88853d81-D-0012",
+    "drain": {
+      "decision_id": "D-0013",
+      "ts": "2026-11-03T14:44:00Z",
+      "amount": 176.77,
+      "stage": "drain",
+      "score": 10,
+      "action": "block",
+      "outcome": "blocked"
+    },
+    "comparison": {
+      "without_score": 7,
+      "without_action": "step_up",
+      "with_score": 10,
+      "with_action": "block"
+    },
+    "citation": "CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-6c5b88853d81-D-0012, 2026-11-03T14:22:00Z): New-device account takeover: an unrecognised device is enrolled and used to log in, a first-time beneficiary is added, and a transfer follows within the same session. Confirmed on account A-1036 after a step_up of $75.57 (score 7). ",
+    "factor": {
+      "name": "intel:known_entity",
+      "label": "Known attacker entity in confirmed pattern",
+      "weight": 3,
+      "detail": "Entity dev-0fab2f, B-9674, 203.0.113.219 appears in a confirmed pattern (\"CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-6c5b88853d81-D-0012, 2026-11-03T14:22:00Z): New-device account takeover: an \")",
+      "source": "intel",
+      "evidence_ids": [
+        "628ee0f7-8683-4091-8f48-45f3af9a3fd0"
+      ],
+      "evidence_agents": [
+        "raven-intel"
+      ],
+      "evidence_scores": [
+        1.0
+      ]
+    }
+  },
+  {
+    "seed": 107,
+    "run_id": "ea8e034afb46",
+    "account": "A-1030",
+    "probe": {
+      "decision_id": "D-0014",
+      "ts": "2026-11-03T14:31:00Z",
+      "amount": 62.22,
+      "stage": "probe",
+      "score": 7,
+      "action": "step_up",
+      "outcome": "saved_by_step_up"
+    },
+    "pattern": "NEW-DEVICE-ATO",
+    "case_id": "CASE-ea8e034afb46-D-0014",
+    "drain": {
+      "decision_id": "D-0015",
+      "ts": "2026-11-03T14:44:00Z",
+      "amount": 259.84,
+      "stage": "drain",
+      "score": 10,
+      "action": "block",
+      "outcome": "blocked"
+    },
+    "comparison": {
+      "without_score": 7,
+      "without_action": "step_up",
+      "with_score": 10,
+      "with_action": "block"
+    },
+    "citation": "CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-ea8e034afb46-D-0014, 2026-11-03T14:31:00Z): New-device account takeover: an unrecognised device is enrolled and used to log in, a first-time beneficiary is added, and a transfer follows within the same session. Confirmed on account A-1030 after a step_up of $62.22 (score 7). ",
+    "factor": {
+      "name": "intel:known_entity",
+      "label": "Known attacker entity in confirmed pattern",
+      "weight": 3,
+      "detail": "Entity dev-61acca, B-9262, 203.0.113.90 appears in a confirmed pattern (\"CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-ea8e034afb46-D-0014, 2026-11-03T14:31:00Z): New-device account takeover: an \")",
+      "source": "intel",
+      "evidence_ids": [
+        "253e2086-5c2e-4fa8-a840-861c55e77859"
+      ],
+      "evidence_agents": [
+        "raven-intel"
+      ],
+      "evidence_scores": [
+        1.0
+      ]
+    }
+  },
+  {
+    "seed": 108,
+    "run_id": "0384792c73b1",
+    "account": "A-1034",
+    "probe": {
+      "decision_id": "D-0011",
+      "ts": "2026-11-03T14:19:00Z",
+      "amount": 59.69,
+      "stage": "probe",
+      "score": 7,
+      "action": "step_up",
+      "outcome": "saved_by_step_up"
+    },
+    "pattern": "NEW-DEVICE-ATO",
+    "case_id": "CASE-0384792c73b1-D-0011",
+    "drain": {
+      "decision_id": "D-0012",
+      "ts": "2026-11-03T14:41:00Z",
+      "amount": 293.25,
+      "stage": "drain",
+      "score": 10,
+      "action": "block",
+      "outcome": "blocked"
+    },
+    "comparison": {
+      "without_score": 7,
+      "without_action": "step_up",
+      "with_score": 10,
+      "with_action": "block"
+    },
+    "citation": "CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-0384792c73b1-D-0011, 2026-11-03T14:19:00Z): New-device account takeover: an unrecognised device is enrolled and used to log in, a first-time beneficiary is added, and a transfer follows within the same session. Confirmed on account A-1034 after a step_up of $59.69 (score 7). ",
+    "factor": {
+      "name": "intel:known_entity",
+      "label": "Known attacker entity in confirmed pattern",
+      "weight": 3,
+      "detail": "Entity dev-4ee5bc, B-9646, 203.0.113.213 appears in a confirmed pattern (\"CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-0384792c73b1-D-0011, 2026-11-03T14:19:00Z): New-device account takeover: an \")",
+      "source": "intel",
+      "evidence_ids": [
+        "ed09cd24-cee2-48c5-8156-338d07d4fdba"
+      ],
+      "evidence_agents": [
+        "raven-intel"
+      ],
+      "evidence_scores": [
+        1.0
+      ]
+    }
+  },
+  {
+    "seed": 109,
+    "run_id": "116a205b6d9d",
+    "account": "A-1048",
+    "probe": {
+      "decision_id": "D-0015",
+      "ts": "2026-11-03T14:25:00Z",
+      "amount": 64.03,
+      "stage": "probe",
+      "score": 7,
+      "action": "step_up",
+      "outcome": "saved_by_step_up"
+    },
+    "pattern": "NEW-DEVICE-ATO",
+    "case_id": "CASE-116a205b6d9d-D-0015",
+    "drain": {
+      "decision_id": "D-0016",
+      "ts": "2026-11-03T14:31:00Z",
+      "amount": 93.6,
+      "stage": "drain",
+      "score": 10,
+      "action": "block",
+      "outcome": "blocked"
+    },
+    "comparison": {
+      "without_score": 7,
+      "without_action": "step_up",
+      "with_score": 10,
+      "with_action": "block"
+    },
+    "citation": "CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-116a205b6d9d-D-0015, 2026-11-03T14:25:00Z): New-device account takeover: an unrecognised device is enrolled and used to log in, a first-time beneficiary is added, and a transfer follows within the same session. Confirmed on account A-1048 after a step_up of $64.03 (score 7). ",
+    "factor": {
+      "name": "intel:known_entity",
+      "label": "Known attacker entity in confirmed pattern",
+      "weight": 3,
+      "detail": "Entity dev-40a40d, B-9532, 203.0.113.90 appears in a confirmed pattern (\"CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-116a205b6d9d-D-0015, 2026-11-03T14:25:00Z): New-device account takeover: an \")",
+      "source": "intel",
+      "evidence_ids": [
+        "7b0bee59-83b3-46d5-9812-1a928e5f09fd"
+      ],
+      "evidence_agents": [
+        "raven-intel"
+      ],
+      "evidence_scores": [
+        1.0
+      ]
+    }
+  },
+  {
+    "seed": 110,
+    "run_id": "106430e91141",
+    "account": "A-1037",
+    "probe": {
+      "decision_id": "D-0012",
+      "ts": "2026-11-03T14:31:00Z",
+      "amount": 73.12,
+      "stage": "probe",
+      "score": 7,
+      "action": "step_up",
+      "outcome": "saved_by_step_up"
+    },
+    "pattern": "NEW-DEVICE-ATO",
+    "case_id": "CASE-106430e91141-D-0012",
+    "drain": {
+      "decision_id": "D-0013",
+      "ts": "2026-11-03T14:43:00Z",
+      "amount": 295.1,
+      "stage": "drain",
+      "score": 10,
+      "action": "block",
+      "outcome": "blocked"
+    },
+    "comparison": {
+      "without_score": 7,
+      "without_action": "step_up",
+      "with_score": 10,
+      "with_action": "block"
+    },
+    "citation": "CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-106430e91141-D-0012, 2026-11-03T14:31:00Z): New-device account takeover: an unrecognised device is enrolled and used to log in, a first-time beneficiary is added, and a transfer follows within the same session. Confirmed on account A-1037 after a step_up of $73.12 (score 7). ",
+    "factor": {
+      "name": "intel:known_entity",
+      "label": "Known attacker entity in confirmed pattern",
+      "weight": 3,
+      "detail": "Entity dev-f0dcb2, B-9578, 203.0.113.231 appears in a confirmed pattern (\"CONFIRMED PATTERN NEW-DEVICE-ATO (case CASE-106430e91141-D-0012, 2026-11-03T14:31:00Z): New-device account takeover: an \")",
+      "source": "intel",
+      "evidence_ids": [
+        "dbcde262-be89-4971-9bb5-fa75471f4793"
+      ],
+      "evidence_agents": [
+        "raven-intel"
+      ],
+      "evidence_scores": [
+        1.0
+      ]
+    }
+  }
+]

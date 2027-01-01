@@ -1,8 +1,9 @@
-# Cross-tool proof — another agent (Claude Code) reads the same Meko datapack
+# Reading Raven cases from Claude Code
 
-Raven's agents are not the only MCP clients that can see its context. Because everything
-lives in Meko behind one MCP endpoint, **any MCP client connected to the same Meko can
-read the same datapack** — Claude Code, Cursor, Codex, Kiro, OpenCode, a custom client.
+This transcript shows what a second MCP client could retrieve from Raven’s local Meko
+instance after the signature shift. It was recorded on December 27. The
+[January benchmark](BENCHMARK.md) used separate, temporary datapacks for each seed.
+The [saved comparisons](learned-cases.json) preserve the ten citations that changed a payment action.
 
 `scripts/cross_tool.sh` demonstrates it: it hands the locally installed **Claude Code**
 CLI an MCP config pointing at the project-local Meko (`http://127.0.0.1:7777/mcp` +
@@ -36,16 +37,11 @@ Claude Code's answer (`claude -p --mcp-config … --allowedTools mcp__meko --max
 No permission denials were reported; the MCP handshake, tool discovery and all four tool
 calls went through Meko's authenticated endpoint.
 
-## Why this matters for the hackathon
+## What the search found
 
-- The brief's suggested client list (Claude, Cursor, Codex, any MCP client) is real here: switch
-  the MCP URL to Meko Cloud (`https://mcp.mekodata.ai/mcp` + API key) and Claude Code reads
-  the same Cloud datapacks Raven writes.
-- The same works in reverse: anything Claude Code (or Cursor/Codex) stores in a shared Meko
-  datapack via its own Meko tools becomes retrievable by Raven's agents — one datapack, many
-  agents, many tools.
-- The Raven console's datapack IDs and the Claude Code transcript line up: `raven-signals`
-  and `raven-intel` in the sidebar are the same datapacks Claude Code searched.
+Two records came from the incident library. Three came from payments during the shift.
+The case references in the last three results let an analyst compare the retrieved text
+with the [original shift](../backend/raven/data/demo_run.json).
 
 ## Reproduce
 
