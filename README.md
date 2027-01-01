@@ -4,11 +4,17 @@ Submission for **ContextCon 2026, Theme 03 · Agentic Fraud Detection: Remember 
 
 [![Meko context](https://raw.githubusercontent.com/yugabyte/meko/main/assets/badges/meko-context-dark.svg)](https://mekodata.ai)
 
-In one simulated takeover, someone adds a beneficiary and tries to send $75.21 from a new device. Raven asks for extra
-verification. The challenge fails, and the simulator confirms the transfer was fraudulent.
-Twenty minutes later, the same device tries to send $106 to the same beneficiary.
-This time Raven blocks the transfer. You can [check both decisions](docs/WALKTHROUGHS.md#seed-101)
-and see exactly where the extra three risk points came from.
+**[Watch the Raven demo on YouTube (3:40)](https://youtu.be/NKFi-5I1ENw)**
+
+Why did Raven block a $106 transfer? Twenty minutes earlier, someone had tried to send
+$75.21 to the same beneficiary from the same device. The attacker failed verification,
+and the simulator confirmed fraud.
+
+I ran the $106 transfer through Raven twice. Without the earlier case, Raven gave it
+7 points and asked for verification. When I added the case back, the score rose to 10.
+Raven blocks transfers at 8 points or more.
+
+[Check both decisions and see where the extra three points came from.](docs/WALKTHROUGHS.md#seed-101)
 
 Raven simulates a bank shift. Login, device, support and transaction agents share
 signals through [Meko](https://mekodata.ai). When the simulator confirms fraud, a curator

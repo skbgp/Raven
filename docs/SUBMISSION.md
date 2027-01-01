@@ -35,6 +35,7 @@ The test used a fixed policy on local Meko. Token counts come from briefing leng
 
 ## Submission links
 
+- [Watch the Raven demo on YouTube (3:40)](https://youtu.be/NKFi-5I1ENw)
 - [Source code](https://github.com/skbgp/Raven)
 - [Seed 101 walkthrough](WALKTHROUGHS.md#seed-101) and [all ten changes](learned-cases.json)
 - [Benchmark](BENCHMARK.md) and [architecture](ARCHITECTURE.md)
@@ -42,7 +43,7 @@ The test used a fixed policy on local Meko. Token counts come from briefing leng
 
 ## Before submitting
 
-- Record the [demo](DEMO_SCRIPT.md) in under five minutes and paste the video URL into the form.
+- Copy the YouTube link above into the video field.
 - Upload the presentation. Use the raw account logs column for the 62.2% calculation.
 - Open the working demo URL in a signed-out browser and check that the case is readable.
 
@@ -54,4 +55,4 @@ The test used a fixed policy on local Meko. Token counts come from briefing leng
 | Impact (25%) | Compare all three variants, including the 23 legitimate blocks. All dollar amounts come from the simulator. |
 | Technical execution (20%) | Show the recorded scores, the test suite and the per-seed benchmark rows. |
 | Innovation (15%) | Rescore the same payment with the learned cases removed. Point to the three points contributed by the entity match. |
-| Presentation (10%) | Use the [recording sheet](RECORDING_SHEET.md) to move from the payment to the evidence and then the results. |
+| Presentation (10%) | [Watch the $106 transfer get scored twice at 1:38](https://youtu.be/NKFi-5I1ENw?t=98) or [skip to the benchmark at 2:42](https://youtu.be/NKFi-5I1ENw?t=162). |

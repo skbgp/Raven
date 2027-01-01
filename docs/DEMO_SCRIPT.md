@@ -1,6 +1,8 @@
 # Raven demo script
 
-Aim for four minutes. Keep the [recording sheet](RECORDING_SHEET.md) beside the browser.
+[Watch the finished demo on YouTube (3:40)](https://youtu.be/NKFi-5I1ENw)
+
+The times below are cues for a live walkthrough. Keep the [recording sheet](RECORDING_SHEET.md) beside the browser.
 Open the [saved decisions](learned-cases.json) and [benchmark table](BENCHMARK.md) in separate tabs.
 
 ## Prepare seed 101
