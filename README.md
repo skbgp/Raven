@@ -2,8 +2,6 @@
 
 Submission for **ContextCon 2026, Theme 03 · Agentic Fraud Detection: Remember the Attacker.**
 
-[![Meko context](https://raw.githubusercontent.com/yugabyte/meko/main/assets/badges/meko-context-dark.svg)](https://mekodata.ai)
-
 **[Watch the Raven demo on YouTube (3:40)](https://youtu.be/NKFi-5I1ENw)**
 
 Why did Raven block a $106 transfer? Twenty minutes earlier, someone had tried to send
@@ -125,15 +123,30 @@ Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Quickstart
 
-Requirements: macOS 14+ on Apple Silicon (the Meko release's platform), Python 3.12, Node 22+ for
-rebuilding the frontend. The project-local Meko binary is downloaded on first run (Apache-2.0,
-~140 MB) into `.tools/meko`.
+### Replay the recorded decisions
+
+Serve the [replay page](docs/index.html) from a clone of this repository. It reads the ten
+saved comparisons and shows how the score changes when the earlier fraud case is included.
+It needs Python 3 and a browser. You can run it without Meko or any external API.
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
+```
+
+Open **http://127.0.0.1:8000** and select a case. Seed 101 is the $106 transfer from the video.
+
+### Run the full console locally
+
+Use Python 3.12 and Node 22+. The local installer targets Apple Silicon on macOS 14+.
+The Meko 1.20261215.0 download returned HTTP 404 on January 1, 2027. If you already have
+the official archive, pass its absolute path as `MEKO_ARCHIVE`. A cached installation
+under `.tools/meko` works too. For other setups, use the Cloud instructions below.
 
 ```bash
 git clone https://github.com/skbgp/Raven.git && cd Raven
 python3.12 -m venv .venv && source .venv/bin/activate
-python3 -m pip install -r backend/requirements.txt      # starlette · uvicorn · httpx (+ pytest)
-./scripts/dev.sh --rebuild                              # starts Meko, builds the UI, serves :8080
+python3 -m pip install -r backend/requirements.txt
+MEKO_ARCHIVE=/absolute/path/to/meko-1.20261215.0-darwin-arm64.tar.gz ./scripts/dev.sh --rebuild
 ```
 
 Open **http://127.0.0.1:8080**. The first screen is **Live Operations**; click
@@ -154,12 +167,17 @@ YugabyteDB). The archived Cloud signature shift matched the local signature run
 (9/9 caught, F1 0.889, 4 false positives, 3 patterns learned, 47 signals, 20 artifacts. See
 `backend/raven/data/demo_run_cloud.json` and [the local recording](backend/raven/data/demo_run.json)).
 
+In a checkout with the Python dependencies installed, create a private `.env` with
+`MEKO_MCP_URL=https://mcp.mekodata.ai/mcp` and `MEKO_API_KEY` set to your own Cloud
+key from **Settings → API Keys**. Remove the leading `#` if you start from
+`.env.example`. Use datapacks reserved for this demo. A reset can clear their memories.
+
 ```bash
-cp .env.example .env
-# .env:
-# MEKO_MCP_URL=https://mcp.mekodata.ai/mcp
-# MEKO_API_KEY=mko_tkn_…        (Settings › API Keys)
+./scripts/dev.sh --skip-local-meko --rebuild
 ```
+
+The live console is intended for local use. Keep it bound to loopback because its API
+can write or reset datapacks. The archived replay is safe to serve as static files.
 
 Cloud differences the client handles automatically:
 - `context_search` on Cloud has no metadata `filters` → Raven's signals search falls back to
@@ -171,10 +189,10 @@ Cloud differences the client handles automatically:
 - a Cloud "reset" clears the signals datapack's memories instead of recreating datapacks, because
   Meko Cloud's free tier counts every datapack ever created against its lifetime quota.
 
-Meko Cloud's free tier has one-time quotas (1,000 context searches, 1,000 memory searches, 1,000
-conversation turns, 10,000 memory adds, 10 datapacks), so the 10-seed benchmark runs against the
-local open-source engine (unlimited). One demo shift + copilot fit comfortably in the free tier
-(this workspace's Cloud verification used part of it).
+Cloud usage is limited by the workspace's quotas. Check the remaining searches, writes and
+datapacks in the Cloud dashboard before starting a new shift. The ten-seed benchmark ran locally.
+Raven uses the template copilot by default. Enable Claude or an OpenAI-compatible provider
+explicitly if you want model review.
 
 ### CLI
 

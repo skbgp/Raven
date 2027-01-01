@@ -36,6 +36,7 @@ The test used a fixed policy on local Meko. Token counts come from briefing leng
 ## Submission links
 
 - [Watch the Raven demo on YouTube (3:40)](https://youtu.be/NKFi-5I1ENw)
+- [Recorded case replay](index.html) for a static host
 - [Source code](https://github.com/skbgp/Raven)
 - [Seed 101 walkthrough](WALKTHROUGHS.md#seed-101) and [all ten changes](learned-cases.json)
 - [Benchmark](BENCHMARK.md) and [architecture](ARCHITECTURE.md)
@@ -45,7 +46,7 @@ The test used a fixed policy on local Meko. Token counts come from briefing leng
 
 - Copy the YouTube link above into the video field.
 - Upload the presentation. Use the raw account logs column for the 62.2% calculation.
-- Open the working demo URL in a signed-out browser and check that the case is readable.
+- Publish the recorded case replay or host a live prototype. Use its public URL in the separate **Demo Link** field. Open that URL signed out and check that the score changes from 7 to 10 for seed 101.
 
 ## Where to find the evidence
 

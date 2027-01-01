@@ -25,6 +25,8 @@ from typing import Any
 
 import httpx
 
+from .config import is_local_endpoint
+
 BOOTSTRAP_CONV = "00000000-0000-0000-0000-000000000000"
 
 
@@ -272,6 +274,8 @@ class MekoClient:
             "User-Agent": user_agent,
         }
         if self.token:
+            if not self.is_local and not self.url.startswith("https://"):
+                raise ValueError("Use HTTPS when sending a key to a remote Meko endpoint.")
             headers["Authorization"] = f"Bearer {self.token}"
         self._client = httpx.Client(headers=headers, timeout=timeout, follow_redirects=True)
         self._id = 0
@@ -284,7 +288,7 @@ class MekoClient:
     # ------------------------------------------------------------------ transport
     @property
     def is_local(self) -> bool:
-        return self.url.startswith("http://127.0.0.1") or self.url.startswith("http://localhost")
+        return is_local_endpoint(self.url)
 
     def close(self) -> None:
         try:

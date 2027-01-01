@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND_DIR = ROOT / "backend"
@@ -20,9 +21,6 @@ FRONTEND_DIST = ROOT / "frontend" / "dist"
 
 DEFAULT_MCP_URL = "http://127.0.0.1:7777/mcp"
 DEFAULT_LOCAL_TOKEN_FILE = ROOT / ".meko-data" / "client.token"
-
-SIGNALS_DATAPACK = os.environ.get("RAVEN_SIGNALS_DATAPACK", "raven-signals")
-INTEL_DATAPACK = os.environ.get("RAVEN_INTEL_DATAPACK", "raven-intel")
 
 # Agents are addressed by name in Meko (agent_id), so every memory and trace says who wrote it.
 AGENT_LOGIN = "raven-login"
@@ -56,6 +54,17 @@ def _load_dotenv(path: Path = ROOT / ".env") -> None:
 
 _load_dotenv()
 
+SIGNALS_DATAPACK = os.environ.get("RAVEN_SIGNALS_DATAPACK", "raven-signals")
+INTEL_DATAPACK = os.environ.get("RAVEN_INTEL_DATAPACK", "raven-intel")
+
+
+def is_local_endpoint(url: str) -> bool:
+    endpoint = urlsplit(url)
+    return endpoint.scheme in {"http", "https"} and endpoint.hostname in {
+        "127.0.0.1", "localhost", "::1"
+    }
+
+
 
 def _env_bool(name: str, default: bool) -> bool:
     v = os.environ.get(name)
@@ -73,7 +82,7 @@ class Settings:
     signals_datapack: str = SIGNALS_DATAPACK
     intel_datapack: str = INTEL_DATAPACK
     run_dir: Path = field(default_factory=lambda: Path(os.environ.get("RAVEN_HOME", ROOT / ".raven")))
-    llm_provider: str = field(default_factory=lambda: os.environ.get("RAVEN_LLM_PROVIDER", "auto"))
+    llm_provider: str = field(default_factory=lambda: os.environ.get("RAVEN_LLM_PROVIDER", "template"))
     llm_model: str = field(default_factory=lambda: os.environ.get("RAVEN_LLM_MODEL", ""))
     claude_cmd: str = field(default_factory=lambda: os.environ.get("RAVEN_CLAUDE_CMD", "claude"))
     openai_base_url: str = field(
@@ -84,11 +93,12 @@ class Settings:
     enable_llm: bool = field(default_factory=lambda: _env_bool("RAVEN_ENABLE_LLM", True))
 
     def resolve_token(self) -> str:
-        """Token for the MCP endpoint: explicit env first, then local Meko's client.token."""
-        for key in ("MEKO_TOKEN", "MEKO_API_KEY", "MEKO_PAT"):
-            val = os.environ.get(key)
-            if val:
-                return val.strip()
+        """Use the explicit override or the credentials for this endpoint's mode."""
+        token = os.environ.get("MEKO_TOKEN", "").strip()
+        if token:
+            return token
+        if not self.mcp_is_local:
+            return (os.environ.get("MEKO_API_KEY") or os.environ.get("MEKO_PAT") or "").strip()
         try:
             return DEFAULT_LOCAL_TOKEN_FILE.read_text().strip()
         except OSError:
@@ -96,9 +106,7 @@ class Settings:
 
     @property
     def mcp_is_local(self) -> bool:
-        return self.mcp_url.startswith("http://127.0.0.1") or self.mcp_url.startswith(
-            "http://localhost"
-        )
+        return is_local_endpoint(self.mcp_url)
 
     def ensure_run_dir(self) -> Path:
         self.run_dir.mkdir(parents=True, exist_ok=True)

@@ -18,18 +18,45 @@ URL="http://127.0.0.1:${PORT}"
 
 ensure_bin() {
   if [ -x "$MEKO_BIN" ]; then return; fi
-  echo "↓ downloading Meko ${MEKO_VERSION} (open-source, Apache-2.0)…"
+  if [ "$(uname -s):$(uname -m)" != "Darwin:arm64" ]; then
+    echo "This installer targets Apple Silicon. Use Meko Cloud or open the saved replay." >&2
+    exit 1
+  fi
   mkdir -p "$ROOT/.tools"
+  if [ -n "${MEKO_ARCHIVE:-}" ]; then
+    MEKO_ARCHIVE="$(cd "$(dirname "$MEKO_ARCHIVE")" && pwd)/$(basename "$MEKO_ARCHIVE")"
+    if [ ! -f "$MEKO_ARCHIVE" ]; then
+      echo "MEKO_ARCHIVE does not point to an existing file." >&2
+      exit 1
+    fi
+  fi
   (
     cd "$ROOT/.tools"
     ASSET="meko-${MEKO_VERSION}-darwin-arm64.tar.gz"
-    curl -fsSL -o "$ASSET" "https://github.com/yugabyte/meko/releases/download/meko-v${MEKO_VERSION}/${ASSET}"
-    rm -rf meko && mkdir meko && tar -xzf "$ASSET" -C meko --strip-components=1
+    ARCHIVE="${MEKO_ARCHIVE:-$ROOT/.tools/$ASSET}"
+    if [ ! -f "$ARCHIVE" ]; then
+      echo "Downloading Meko ${MEKO_VERSION}"
+      curl -fsSL -o "$ASSET.part" "https://github.com/yugabyte/meko/releases/download/meko-v${MEKO_VERSION}/${ASSET}" || {
+        echo "Meko release unavailable. Use MEKO_ARCHIVE with the official archive, configure Meko Cloud, or open docs/index.html via a local web server." >&2
+        exit 1
+      }
+      mv "$ASSET.part" "$ASSET"
+    fi
+    if [ "$MEKO_VERSION" = "1.20261215.0" ]; then
+      expected="dc5f282879e5ecf0d375a3078758e1d242d9b2dfcbd9f1b9d4d79b498401ba6b"
+      actual="$(shasum -a 256 "$ARCHIVE" | cut -d ' ' -f 1)"
+      if [ "$actual" != "$expected" ]; then
+        echo "Meko archive checksum mismatch." >&2
+        exit 1
+      fi
+    fi
+    mkdir -p meko
+    tar -xzf "$ARCHIVE" -C meko --strip-components=1
   )
 }
 
 ensure_config() {
-  mkdir -p "$DATA_DIR/logs"
+  mkdir -p "$DATA_DIR/logs" "$DATA_DIR/run"
   if [ ! -f "$DATA_DIR/config.toml" ]; then
     cat > "$DATA_DIR/config.toml" <<'EOF'
 # Raven's local Meko data folder (project-local, file secrets, no call-home)
@@ -77,7 +104,7 @@ case "${1:-start}" in
       echo "✓ Meko running at $URL"
       echo "  $(curl -fsS -m 3 "$URL/healthz")"
       if [ -f "$DATA_DIR/client.token" ]; then
-        echo "  token: $(head -c 8 "$DATA_DIR/client.token")…  (full token in $DATA_DIR/client.token)"
+        echo "  Local client token is available."
       fi
     else
       echo "✗ Meko not running (start with ./scripts/meko.sh start)"

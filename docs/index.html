@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Raven | Replay the fraud decision</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f7f4ec; color: #20312d; font: 1rem/1.6 system-ui, sans-serif; }
+  main { max-width: 60rem; padding: 3rem 1.25rem; margin: auto; }
+  h1 { font: bold clamp(2.3rem, 6vw, 4.3rem)/1.05 Georgia, serif; margin: .4rem 0 1.2rem; }
+  h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
+  p { max-width: 44rem; margin: .5rem 0 1rem; }
+  .label { color: #126757; font-weight: bold; }
+  a { color: #126757; text-underline-offset: .2em; }
+  .pair { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .card { padding: 1.15rem; border: 1px solid #c6d1c5; border-radius: .5rem; background: #fffdf7; }
+  .result { font: bold 2.2rem Georgia, serif; }
+  .toolbar { display: flex; gap: 1.3rem; flex-wrap: wrap; align-items: center; margin: 2rem 0 1rem; }
+  select { padding: .4em; font: inherit; border-radius: .3rem; background: #fffdf7; color: #20312d; }
+  select:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #126757; outline-offset: 4px; }
+  summary { cursor: pointer; font-weight: bold; }
+  .trace { margin: 1.2rem 0; }
+  footer { border-top: 1px solid #c6d1c5; margin-top: 2rem; padding-top: 1rem; }
+</style>
+<script type="module">
+  const byId = (id) => document.getElementById(id);
+  const formatAmount = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  const formatTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  const amount = (value) => formatAmount.format(value);
+  const time = (value) => formatTime.format(new Date(value));
+  const verdict = (score) => score >= 8 ? "Block" : score >= 4 ? "Verify" : "Allow";
+
+  async function loadCases() {
+    const response = await fetch("./learned-cases.json");
+    if (!response.ok) throw new Error("Could not open the saved cases.");
+    const cases = await response.json();
+    if (!cases.length) throw new Error("The case list is empty.");
+    const menu = byId("seed");
+    for (const item of cases) {
+      menu.add(new Option(`Seed ${item.seed} · ${amount(item.drain.amount)}`, item.seed));
+    }
+
+    function showCase() {
+      const entry = cases.find((item) => String(item.seed) === menu.value);
+      const before = entry.comparison.without_score;
+      const after = before + entry.factor.weight;
+      byId("timeline").textContent = `At ${time(entry.probe.ts)} UTC, ${entry.account}'s ${amount(entry.probe.amount)} payment (${entry.probe.decision_id}) failed verification. Raven saved the case. At ${time(entry.drain.ts)} UTC, the agent found that case while reviewing ${entry.drain.decision_id} for ${amount(entry.drain.amount)}.`;
+      byId("before").textContent = `${before} · ${verdict(before)}`;
+      byId("after").textContent = `${after} · ${verdict(after)}`;
+      byId("rule").textContent = `The entity match added ${entry.factor.weight} points. Raven asks for verification at 4 points and blocks at 8.`;
+      byId("citation").textContent = entry.citation.trim();
+    }
+    menu.addEventListener("change", showCase);
+    showCase();
+    byId("loading").hidden = true;
+    byId("replay").hidden = false;
+  }
+
+  loadCases().catch(() => {
+    byId("loading").textContent = "The recorded cases could not load. Open this page through a web server and check that learned-cases.json is in the same directory.";
+  });
+</script>
+</head>
+<body>
+<main>
+  <span class="label">Raven · ContextCon</span>
+  <h1>Why did the bank block the payment?</h1>
+  <p>Compare the score with and without an earlier fraud case. This replay uses saved traces from ten simulated shifts and runs without an account or API key.</p>
+  <p id="loading" role="status">Loading the saved cases…</p>
+  <section id="replay" hidden aria-label="Decision replay">
+    <div class="toolbar">
+      <label for="seed"><strong>Choose a recorded case</strong></label>
+      <select id="seed"></select>
+    </div>
+    <div aria-live="polite">
+      <p id="timeline"></p>
+      <div class="pair">
+        <article class="card"><h2>Without the earlier case</h2><span class="result" id="before"></span></article>
+        <article class="card"><h2>With the earlier case</h2><span class="result" id="after"></span></article>
+      </div>
+      <p id="rule"></p>
+    </div>
+    <details class="trace"><summary>Read the case Raven retrieved from Meko</summary><p id="citation"></p></details>
+    <p>The simulated attacker always fails verification, so both actions kept the money in the account.</p>
+  </section>
+  <footer>
+    <a href="https://youtu.be/NKFi-5I1ENw?t=98">Watch the case in Raven</a> ·
+    <a href="https://github.com/skbgp/Raven/blob/main/docs/BENCHMARK.md">Read the benchmark</a> ·
+    <a href="./learned-cases.json">Open the recorded comparisons</a>
+  </footer>
+</main>
+</body>
+</html>
