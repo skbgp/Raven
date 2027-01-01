@@ -2,7 +2,7 @@
 
 Submission for **ContextCon 2026, Theme 03 · Agentic Fraud Detection: Remember the Attacker.**
 
-**[Watch the Raven demo on YouTube (3:40)](https://youtu.be/NKFi-5I1ENw)**
+**[Watch the Raven demo on YouTube (3:40)](https://youtu.be/NKFi-5I1ENw)** · **[Replay the decision](https://skbgp.github.io/Raven/)**
 
 Why did Raven block a $106 transfer? Twenty minutes earlier, someone had tried to send
 $75.21 to the same beneficiary from the same device. The attacker failed verification,
