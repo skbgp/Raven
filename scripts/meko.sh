@@ -11,6 +11,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MEKO_VERSION="${MEKO_VERSION:-1.20261215.0}"
+MEKO_PIN="1.20261215.0"
 MEKO_BIN="$ROOT/.tools/meko/bin/meko"
 DATA_DIR="${MEKO_DATA_DIR:-$ROOT/.meko-data}"
 PORT="${MEKO_PORT:-7777}"
@@ -34,24 +35,47 @@ ensure_bin() {
     cd "$ROOT/.tools"
     ASSET="meko-${MEKO_VERSION}-darwin-arm64.tar.gz"
     ARCHIVE="${MEKO_ARCHIVE:-$ROOT/.tools/$ASSET}"
-    if [ ! -f "$ARCHIVE" ]; then
-      echo "Downloading Meko ${MEKO_VERSION}"
-      curl -fsSL -o "$ASSET.part" "https://github.com/yugabyte/meko/releases/download/meko-v${MEKO_VERSION}/${ASSET}" || {
-        echo "Meko release unavailable. Use MEKO_ARCHIVE with the official archive, configure Meko Cloud, or open docs/index.html via a local web server." >&2
-        exit 1
-      }
-      mv "$ASSET.part" "$ASSET"
-    fi
-    if [ "$MEKO_VERSION" = "1.20261215.0" ]; then
+    if [ "$MEKO_VERSION" = "$MEKO_PIN" ]; then
       expected="dc5f282879e5ecf0d375a3078758e1d242d9b2dfcbd9f1b9d4d79b498401ba6b"
-      actual="$(shasum -a 256 "$ARCHIVE" | cut -d ' ' -f 1)"
-      if [ "$actual" != "$expected" ]; then
-        echo "Meko archive checksum mismatch." >&2
+      release="https://github.com/skbgp/Raven/releases/download/meko-runtime-$MEKO_PIN"
+    else
+      expected="${MEKO_SHA256:-}"
+      release="https://github.com/yugabyte/meko/releases/download/meko-v$MEKO_VERSION"
+      if ! [[ "$expected" =~ ^[a-f0-9]{64}$ ]]; then
+        echo "For a custom MEKO_VERSION, supply its verified MEKO_SHA256." >&2
         exit 1
       fi
     fi
-    mkdir -p meko
-    tar -xzf "$ARCHIVE" -C meko --strip-components=1
+
+    # A failed download or extraction must never count as an installed engine.
+    stage="$(mktemp -d "$ROOT/.tools/engine.XXXXXX")"
+    trap 'rm -rf "$stage"' EXIT
+    if [ ! -f "$ARCHIVE" ]; then
+      echo "Downloading Meko $MEKO_VERSION for Apple Silicon"
+      if ! curl -fsSL --retry 2 --connect-timeout 15 --max-time 600 \
+          --proto '=https' --proto-redir '=https' -o "$stage/$ASSET" "$release/$ASSET"; then
+        echo "Download failed. See $release/$ASSET or set MEKO_ARCHIVE to a verified local tarball." >&2
+        exit 1
+      fi
+      ARCHIVE="$stage/$ASSET"
+    fi
+    actual="$(shasum -a 256 "$ARCHIVE" | cut -d ' ' -f 1)"
+    if [ "$actual" != "$expected" ]; then
+      echo "Meko archive checksum mismatch. Check $ARCHIVE before retrying." >&2
+      exit 1
+    fi
+    mkdir "$stage/engine"
+    tar -xzf "$ARCHIVE" -C "$stage/engine" --strip-components=1
+    if [ ! -x "$stage/engine/bin/meko" ] || [ "$(cat "$stage/engine/VERSION")" != "$MEKO_VERSION" ]; then
+      echo "Unexpected Meko archive layout or version." >&2
+      exit 1
+    fi
+    if [ -e meko ]; then
+      echo "Incomplete installation in $ROOT/.tools/meko. Move it aside and retry." >&2
+      exit 1
+    fi
+    mv "$stage/engine" meko
+    if [ "$ARCHIVE" = "$stage/$ASSET" ]; then mv "$ARCHIVE" "$ASSET"; fi
   )
 }
 

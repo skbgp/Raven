@@ -137,17 +137,26 @@ Open **http://127.0.0.1:8000** and select a case. Seed 101 is the $106 transfer 
 
 ### Run the full console locally
 
-Use Python 3.12 and Node 22+. The local installer targets Apple Silicon on macOS 14+.
-The Meko 1.20261215.0 download returned HTTP 404 on January 1, 2027. If you already have
-the official archive, pass its absolute path as `MEKO_ARCHIVE`. A cached installation
-under `.tools/meko` works too. For other setups, use the Cloud instructions below.
+On an Apple Silicon Mac running macOS 14 or later, install Python 3.12 and Node 22+.
+The first run downloads the [Meko 1.20261215.0 archive](https://github.com/skbgp/Raven/releases/tag/meko-runtime-1.20261215.0)
+from this repository (138 MB), verifies its SHA-256 and starts the engine on loopback.
+Meko creates a local token for this checkout. You can leave `.env` alone.
+The demo and benchmark run without a Cloud account or model key.
 
 ```bash
 git clone https://github.com/skbgp/Raven.git && cd Raven
 python3.12 -m venv .venv && source .venv/bin/activate
 python3 -m pip install -r backend/requirements.txt
-MEKO_ARCHIVE=/absolute/path/to/meko-1.20261215.0-darwin-arm64.tar.gz ./scripts/dev.sh --rebuild
+./scripts/dev.sh --rebuild
 ```
+
+If you downloaded the same tarball separately, set `MEKO_ARCHIVE` to its absolute path
+before starting the console. The installer checks it against the same digest. The archive
+is the unchanged Apache-2.0 distribution used for the benchmark, including its licenses.
+The original release URL returned 404.
+
+On other platforms, use the [browser replay](https://skbgp.github.io/Raven/) for the
+ten saved cases or follow the Cloud setup below with your own workspace.
 
 Open **http://127.0.0.1:8080**. The first screen is **Live Operations**; click
 **Start signature shift** to watch a run stream in, or **Load latest run** if one exists.
